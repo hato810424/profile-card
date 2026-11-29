@@ -34,18 +34,21 @@ async function buildCard(c: AppContext) {
 		});
 	}
 
-	const cacheKey = `card-${username}-utc${utcOffset}`;
+	const cacheGeneration = (c.env as Cloudflare.Env & { CACHE_GENERATION?: string }).CACHE_GENERATION ?? '2';
+	const cacheKey = `card-g${cacheGeneration}-${username}-utc${utcOffset}`;
+	const bypassCache = c.req.query('nocache') === '1';
 
 	try {
-		const svg = await getCachedSvg(
-			cacheKey,
-			async () => {
-				const data = await fetchCardData(username, token, utcOffset);
-				return renderProfileCard(data);
-			},
-			(p) => c.executionCtx.waitUntil(p),
-		);
-		return svgResponse(svg);
+		const generate = async () => {
+			const data = await fetchCardData(username, token, utcOffset);
+			return renderProfileCard(data);
+		};
+
+		const svg = bypassCache
+			? await generate()
+			: await getCachedSvg(cacheKey, generate, (p) => c.executionCtx.waitUntil(p));
+
+		return svgResponse(svg, { 'X-Profile-Card-Cache': bypassCache ? 'BYPASS' : 'WORKERS' });
 	} catch (err) {
 		const message = err instanceof Error ? err.message : 'Failed to render card';
 		return new Response(message, { status: 502 });

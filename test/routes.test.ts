@@ -44,6 +44,7 @@ vi.mock('../src/github/fetch-card-data.ts', () => ({
 const testEnv = {
 	USERNAME: 'testuser',
 	GITHUB_TOKEN: 'test-token',
+	CACHE_GENERATION: '2',
 } as Cloudflare.Env;
 
 const executionCtx: ExecutionContext = {
