@@ -9,7 +9,8 @@ import {
 } from '../card/format.ts';
 import { maskAndGroupActivity } from '../card/activity.ts';
 import type { ActivityItem, CardData, LanguageSlice, MonthlyPoint } from '../card/types.ts';
-import { githubGraphql, githubRest, type GraphQLResponse } from './client.ts';
+import { githubGraphql, githubRest, type GraphQLResponse, type GraphQLError } from './client.ts';
+import type { FetchDebugReport } from './fetch-types.ts';
 
 const CORE_QUERY = `
 query ProfileCardCore($login: String!) {
@@ -49,13 +50,13 @@ query ProfileCardCore($login: String!) {
 const PRODUCTIVE_QUERY = `
 query ProductiveTime($login: String!, $userId: ID!, $until: GitTimestamp!, $since: GitTimestamp!) {
   user(login: $login) {
-    contributionsCollection(from: $since, to: $until) {
-      commitContributionsByRepository(maxRepositories: 50) {
+    contributionsCollection {
+      commitContributionsByRepository(maxRepositories: 100) {
         repository {
           defaultBranchRef {
             target {
               ... on Commit {
-                history(first: 50, since: $since, until: $until, author: { id: $userId }) {
+                history(first: 100, since: $since, until: $until, author: { id: $userId }) {
                   edges {
                     node { committedDate }
                   }
@@ -114,6 +115,21 @@ function partialCoreFromResponse(json: GraphQLResponse<{ user: CoreUser | null }
 	return user;
 }
 
+function logGraphqlErrors(scope: string, errors?: GraphQLError[]) {
+	if (!errors?.length) return;
+	for (const e of errors) {
+		console.error(`[profile-card] ${scope}:`, e.message, e.path?.join('.') ?? '');
+	}
+}
+
+function contributionYearsForAccount(createdAt: string, reportedYears: number[]): number[] {
+	const start = new Date(createdAt).getFullYear();
+	const end = new Date().getFullYear();
+	const years = new Set<number>(reportedYears);
+	for (let y = start; y <= end; y++) years.add(y);
+	return [...years].sort((a, b) => a - b);
+}
+
 function buildYearTotalsQuery(years: number[]): string {
 	const fragments = years
 		.map(
@@ -126,26 +142,49 @@ function buildYearTotalsQuery(years: number[]): string {
 	return `query YearTotals($login: String!) { user(login: $login) { ${fragments} } }`;
 }
 
-async function sumAllContributionYears(
+const YEAR_QUERY_CHUNK = 7;
+
+export async function sumAllContributionYears(
 	login: string,
 	years: number[],
 	token: string,
-	fallbackLastYear: number,
-): Promise<number> {
-	if (years.length === 0) return fallbackLastYear;
-	const bounded = years.slice(0, 30);
-	const query = buildYearTotalsQuery(bounded);
-	const res = await githubGraphql<Record<string, unknown>>(token, query, { login });
-	const user = res.data as Record<string, { contributionCalendar: { totalContributions: number } }> | undefined;
-	if (!user) return fallbackLastYear;
+	debug?: FetchDebugReport,
+): Promise<{ total: number; byYear: Record<number, number> }> {
+	const byYear: Record<number, number> = {};
+	if (years.length === 0) return { total: 0, byYear };
+
 	let sum = 0;
-	for (const y of bounded) {
-		const block = user[`y${y}`];
-		if (block?.contributionCalendar?.totalContributions != null) {
-			sum += block.contributionCalendar.totalContributions;
+	const chunks: number[][] = [];
+	for (let i = 0; i < years.length; i += YEAR_QUERY_CHUNK) {
+		chunks.push(years.slice(i, i + YEAR_QUERY_CHUNK));
+	}
+
+	for (const chunk of chunks) {
+		const query = buildYearTotalsQuery(chunk);
+		const res = await githubGraphql<{
+			user: Record<string, { contributionCalendar: { totalContributions: number } }> | null;
+		}>(token, query, { login });
+		logGraphqlErrors('yearTotals', res.errors);
+		if (res.errors?.length) {
+			debug?.errors.yearTotals?.push(...res.errors.map((e) => e.message));
+		}
+		const userRow = res.data?.user;
+		if (!userRow) continue;
+		for (const y of chunk) {
+			const block = userRow[`y${y}`];
+			const n = block?.contributionCalendar?.totalContributions ?? 0;
+			byYear[y] = n;
+			sum += n;
 		}
 	}
-	return sum || fallbackLastYear;
+
+	if (debug) {
+		debug.yearsQueried = years;
+		debug.yearTotals = byYear;
+		debug.yearTotalsSum = sum;
+	}
+
+	return { total: sum, byYear };
 }
 
 function aggregateMonthly(days: Array<{ date: string; contributionCount: number }>): MonthlyPoint[] {
@@ -205,15 +244,17 @@ async function fetchRecentActivity(
 	username: string,
 	token: string,
 	now: Date,
+	debug?: FetchDebugReport,
 ): Promise<ActivityItem[]> {
-	const events = await githubRest<GithubEvent[]>(
-		token,
-		`/users/${encodeURIComponent(username)}/events?per_page=100`,
-	);
+	try {
+		const events = await githubRest<GithubEvent[]>(
+			token,
+			`/users/${encodeURIComponent(username)}/events?per_page=100`,
+		);
 
-	const items: ActivityItem[] = [];
+		const items: ActivityItem[] = [];
 
-	for (const ev of events) {
+		for (const ev of events) {
 		const repoFull = ev.repo?.name ?? '';
 		const isPrivate = isPrivateRepoName(repoFull, ev.public);
 
@@ -244,49 +285,83 @@ async function fetchRecentActivity(
 				occurredAt: ev.created_at,
 			});
 		}
-	}
+		}
 
-	return maskAndGroupActivity(items);
+		return maskAndGroupActivity(items);
+	} catch (err) {
+		const msg = err instanceof Error ? err.message : String(err);
+		console.error('[profile-card] activity:', msg);
+		debug?.errors.activity?.push(msg);
+		return [];
+	}
 }
 
-async function fetchHourlyCommits(
+export async function fetchHourlyCommits(
 	login: string,
 	userId: string,
 	token: string,
 	utcOffset: number,
 	since: string,
 	until: string,
+	debug?: FetchDebugReport,
 ): Promise<number[]> {
 	const chart = new Array(24).fill(0) as number[];
-	try {
-		const res = await githubGraphql<{
-			user: {
-				contributionsCollection: {
-					commitContributionsByRepository: Array<{
-						repository: {
-							defaultBranchRef: {
-								target: {
-									history: { edges: Array<{ node: { committedDate: string } }> };
-								};
-							} | null;
-						};
-					}>;
-				};
-			};
-		}>(token, PRODUCTIVE_QUERY, { login, userId, since, until });
+	let reposScanned = 0;
+	let reposWithCommits = 0;
 
-		const repos = res.data?.user?.contributionsCollection?.commitContributionsByRepository ?? [];
-		for (const node of repos) {
-			const history = node.repository.defaultBranchRef?.target?.history?.edges ?? [];
-			for (const edge of history) {
-				const d = new Date(edge.node.committedDate);
-				const h = bucketHourLocal(d.getUTCHours(), utcOffset);
-				chart[h] += 1;
-			}
-		}
-	} catch {
-		// productive time is optional; render empty chart
+	const res = await githubGraphql<{
+		user: {
+			contributionsCollection: {
+				commitContributionsByRepository: Array<{
+					repository: {
+						defaultBranchRef: {
+							target: {
+								history: { edges: Array<{ node: { committedDate: string } }> | null };
+							};
+						} | null;
+					};
+				}>;
+			};
+		} | null;
+	}>(token, PRODUCTIVE_QUERY, { login, userId, since, until });
+
+	logGraphqlErrors('hourly', res.errors);
+	if (res.errors?.length) {
+		debug?.errors.hourly?.push(...res.errors.map((e) => e.message));
 	}
+
+	if (!res.data?.user) {
+		console.error('[profile-card] hourly: missing user in GraphQL response');
+		debug?.errors.hourly?.push('missing user in GraphQL response');
+		return chart;
+	}
+
+	const repos = res.data.user.contributionsCollection?.commitContributionsByRepository ?? [];
+	for (const node of repos) {
+		reposScanned += 1;
+		const history = node.repository.defaultBranchRef?.target?.history?.edges ?? [];
+		if (history.length > 0) reposWithCommits += 1;
+		for (const edge of history) {
+			const d = new Date(edge.node.committedDate);
+			if (Number.isNaN(d.getTime())) continue;
+			const h = bucketHourLocal(d.getUTCHours(), utcOffset);
+			chart[h] += 1;
+		}
+	}
+
+	const total = chart.reduce((a, b) => a + b, 0);
+	if (debug) {
+		debug.hourlyCommitCount = total;
+		debug.hourlyReposScanned = reposScanned;
+		debug.hourlyReposWithCommits = reposWithCommits;
+	}
+
+	if (total === 0) {
+		console.error(
+			`[profile-card] hourly: zero commits (repos=${reposScanned}, withHistory=${reposWithCommits}, graphqlErrors=${res.errors?.length ?? 0})`,
+		);
+	}
+
 	return chart;
 }
 
@@ -294,12 +369,17 @@ export async function fetchCardData(
 	login: string,
 	token: string,
 	utcOffset: number,
+	debug?: FetchDebugReport,
 ): Promise<CardData> {
 	const now = new Date();
 	const since = new Date(now);
 	since.setFullYear(since.getFullYear() - 1);
 
 	const coreRes = await githubGraphql<{ user: CoreUser | null }>(token, CORE_QUERY, { login });
+	logGraphqlErrors('core', coreRes.errors);
+	if (coreRes.errors?.length) {
+		debug?.errors.core?.push(...coreRes.errors.map((e) => e.message));
+	}
 	const user = partialCoreFromResponse(coreRes);
 
 	if (!user.login && !user.id && coreRes.errors?.length) {
@@ -314,9 +394,13 @@ export async function fetchCardData(
 	const days =
 		user.contributionsCollection?.contributionCalendar.weeks.flatMap((w) => w.contributionDays) ?? [];
 
-	const years = user.contributionsCollection?.contributionYears ?? [];
 	const lastYearTotal = calendar?.totalContributions ?? 0;
-	const totalAll = await sumAllContributionYears(login, years, token, lastYearTotal);
+	const createdAt = user.createdAt ?? now.toISOString();
+	const years = contributionYearsForAccount(
+		createdAt,
+		user.contributionsCollection?.contributionYears ?? [],
+	);
+	const { total: totalAll } = await sumAllContributionYears(login, years, token, debug);
 
 	const languages = buildLanguages(user.contributionsCollection?.commitContributionsByRepository ?? []);
 
@@ -330,23 +414,29 @@ export async function fetchCardData(
 			utcOffset,
 			since.toISOString(),
 			now.toISOString(),
+			debug,
 		);
+	} else {
+		console.error('[profile-card] hourly: missing user id from core query');
+		debug?.errors.hourly?.push('missing user id from core query');
 	}
 
-	let recentActivity: ActivityItem[] = [];
-	try {
-		recentActivity = await fetchRecentActivity(login, token, now);
-	} catch {
-		recentActivity = [];
-	}
+	const recentActivity = await fetchRecentActivity(login, token, now, debug);
 
-	const createdAt = user.createdAt ?? now.toISOString();
 	const joinedYear = new Date(createdAt).getFullYear();
+
+	const displayTotal = totalAll > 0 ? totalAll : lastYearTotal;
+
+	if (debug) {
+		debug.login = user.login ?? login;
+		debug.totalContributionsAllTime = displayTotal;
+		debug.contributionsLastYear = lastYearTotal;
+	}
 
 	return {
 		login: user.login ?? login,
 		displayName: user.name ?? null,
-		totalContributionsLabel: formatCompactCount(totalAll),
+		totalContributionsLabel: formatCompactCount(displayTotal),
 		ownedRepos: user.repositories?.totalCount ?? 0,
 		joinedYear,
 		joinedAgo: formatJoinedAgo(createdAt, now),
@@ -358,4 +448,34 @@ export async function fetchCardData(
 		languages,
 		recentActivity,
 	};
+}
+
+export function emptyDebugReport(): FetchDebugReport {
+	return {
+		login: '',
+		totalContributionsAllTime: 0,
+		contributionsLastYear: 0,
+		yearsQueried: [],
+		yearTotals: {},
+		yearTotalsSum: 0,
+		hourlyCommitCount: 0,
+		hourlyReposScanned: 0,
+		hourlyReposWithCommits: 0,
+		errors: {
+			core: [],
+			yearTotals: [],
+			hourly: [],
+			activity: [],
+		},
+	};
+}
+
+export async function fetchDebugReport(
+	login: string,
+	token: string,
+	utcOffset: number,
+): Promise<FetchDebugReport> {
+	const debug = emptyDebugReport();
+	await fetchCardData(login, token, utcOffset, debug);
+	return debug;
 }
