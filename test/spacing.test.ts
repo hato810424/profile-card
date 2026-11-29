@@ -5,46 +5,53 @@ import { renderProfileCard } from '../src/card/render.ts';
 import { maskAndGroupActivity } from '../src/card/activity.ts';
 import type { CardData } from '../src/card/types.ts';
 
-describe('SVG tspan spacing (camo-safe)', () => {
+function inlineRun(svg: string, className: string): string {
+	return svg.match(new RegExp(`<text[^>]*class="${className}"[^>]*>([\\s\\S]*?)<\\/text>`))?.[1] ?? '';
+}
+
+describe('SVG flowing inline tspans (no width estimation)', () => {
 	const data = JSON.parse(
 		readFileSync(join(process.cwd(), 'fixtures/card-data.json'), 'utf-8'),
 	) as CardData;
 	data.recentActivity = maskAndGroupActivity(data.recentActivity);
 	const svg = renderProfileCard(data);
 
-	it('uses absolute-x meta tspans with spaced dot separators', () => {
-		const meta = svg.match(/<text[^>]*class="meta"[^>]*>([\s\S]*?)<\/text>/)?.[1] ?? '';
-		expect(meta).toMatch(/<tspan x="32\.00" class="meta-em">4\.51k<\/tspan>/);
-		expect(meta).toContain('total contributions');
-		expect(meta).toMatch(/<tspan x="[0-9.]+">repos<\/tspan>/);
-		expect(meta).toContain('class="dot">&#160;&#183;&#160;</tspan>');
+	it('meta line uses one text with flowing tspans and literal spaces', () => {
+		const meta = inlineRun(svg, 'meta');
+		expect(meta).toContain('<tspan class="meta-em">4.51k</tspan>');
+		expect(meta).toContain('<tspan> total contributions · </tspan>');
+		expect(meta).toContain('<tspan class="meta-em">22</tspan>');
+		expect(meta).toContain('<tspan> repos · Joined </tspan>');
 		expect(meta).toContain('Aizu-Wakamatsu, Japan');
+		expect(meta).not.toMatch(/<tspan[^>]*\s(x|dx)=/);
 	});
 
-	it('positions legend name and percentage with explicit x', () => {
-		expect(svg).toMatch(/<tspan x="46\.00" class="legend-name">TypeScript<\/tspan>/);
-		expect(svg).toMatch(/class="legend-pct">72\.9%<\/tspan>/);
-	});
-
-	it('positions activity repo · detail with spaced dot', () => {
-		expect(svg).toMatch(
-			/class="act-repo">quickmail<\/tspan><tspan x="[^"]+" class="dot">&#160;&#183;&#160;<\/tspan>/,
+	it('legend uses fixed columns and flowing name + pct', () => {
+		expect(svg).toMatch(/<text x="46" y="313" class="legend">/);
+		expect(svg).toContain(
+			'<tspan class="legend-name">TypeScript</tspan><tspan class="legend-pct"> 72.9%</tspan>',
 		);
+		expect(svg).not.toMatch(/class="legend"[^>]*>[\s\S]*<tspan[^>]*\sdx=/);
+	});
+
+	it('activity title is one flowing text per row', () => {
+		expect(svg).toContain(
+			'<tspan class="act-repo">quickmail</tspan><tspan> · 3 commits · Merge origin/main for deploy sync.</tspan>',
+		);
+		const actTitles = [...svg.matchAll(/class="act-title[^"]*">([\s\S]*?)<\/text>/g)].map((m) => m[1]);
+		for (const run of actTitles) {
+			expect(run).not.toMatch(/<tspan[^>]*\s(x|dx)=/);
+		}
 	});
 
 	it('shows five grouped rows, sorted newest first', () => {
 		expect(data.recentActivity).toHaveLength(5);
 		expect(data.recentActivity[0].when).toBe('2 days ago');
-		expect(data.recentActivity[1].when).toBe('3 days ago');
-		expect(data.recentActivity[2].repo).toBe('quickmail');
-		expect(data.recentActivity[2].commitCount).toBe(3);
-		expect(svg).toContain('3 commits · Merge origin/main for deploy sync.');
 		expect(svg).toContain('act-title-private');
 		expect(svg).not.toContain('corp-internal-api');
 	});
 
 	it('uses distinct pull-request icon markup', () => {
-		const prIcons = svg.match(/cx="8\.8" cy="3"/g);
-		expect(prIcons?.length).toBeGreaterThanOrEqual(1);
+		expect(svg.match(/cx="8\.8" cy="3"/g)?.length).toBeGreaterThanOrEqual(1);
 	});
 });

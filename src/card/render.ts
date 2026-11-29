@@ -2,13 +2,7 @@ import { monotoneCubicPath } from './charts.ts';
 import { activityDetailText, activityRepoLabel } from './activity.ts';
 import { escapeXml } from './escape.ts';
 import { formatLocaleInt } from './format.ts';
-import {
-	approxTextWidth,
-	dotSeparatorPart,
-	positionedTspans,
-	spaceWidth,
-	tspans,
-} from './text-layout.ts';
+import { flowTspans, LEGEND_SWATCH, LEGEND_SWATCH_X, LEGEND_TEXT_OFFSET } from './text-layout.ts';
 import type { ActivityItem } from './types.ts';
 import type { CardData, LanguageSlice } from './types.ts';
 
@@ -61,23 +55,18 @@ function utcLabel(offset: number): string {
 }
 
 function buildMetaLine(data: CardData): string {
-	const sp = spaceWidth(12);
-	const segments = [
+	const parts = [
 		{ text: data.totalContributionsLabel, class: 'meta-em' },
-		{ text: 'total contributions', padBefore: sp },
-		dotSeparatorPart(sp),
+		{ text: ' total contributions · ' },
 		{ text: String(data.ownedRepos), class: 'meta-em' },
-		{ text: 'repos', padBefore: sp },
-		dotSeparatorPart(sp),
-		{ text: 'Joined' },
-		{ text: String(data.joinedYear), class: 'meta-em', padBefore: sp },
-		dotSeparatorPart(sp),
-		{ text: data.joinedAgo },
+		{ text: ' repos · Joined ' },
+		{ text: String(data.joinedYear), class: 'meta-em' },
+		{ text: ` · ${data.joinedAgo}` },
 	];
 	if (data.location) {
-		segments.push(dotSeparatorPart(sp), { text: data.location });
+		parts.push({ text: ` · ${data.location}` });
 	}
-	return positionedTspans(content_l, segments, 12);
+	return flowTspans(parts);
 }
 
 function activityIconMarkup(item: ActivityItem, iconClass: string): string {
@@ -96,22 +85,19 @@ function activityIconMarkup(item: ActivityItem, iconClass: string): string {
 
 function langLegend(languages: LanguageSlice[]): string {
 	const items: string[] = [];
-	let lx = content_l;
-	const sw = 8;
-	const item_gap = 24;
-	for (const lang of languages) {
-		const label = `${lang.name}  ${lang.pct}`;
+	languages.forEach((lang, i) => {
+		const lx = LEGEND_SWATCH_X[i] ?? content_l + i * 128;
+		const tx = lx + LEGEND_TEXT_OFFSET;
 		items.push(
-			`    <rect x="${lx.toFixed(1)}" y="${legend_y - 8}" width="${sw}" height="${sw}" rx="1.5" fill="${escapeXml(lang.color)}"/>`,
-			`    <text y="${legend_y - 1}" class="legend">` +
-				positionedTspans(lx + sw + 6, [
+			`    <rect x="${lx.toFixed(1)}" y="${legend_y - 8}" width="${LEGEND_SWATCH}" height="${LEGEND_SWATCH}" rx="1.5" fill="${escapeXml(lang.color)}"/>`,
+			`    <text x="${tx}" y="${legend_y - 1}" class="legend">` +
+				flowTspans([
 					{ text: lang.name, class: 'legend-name' },
-					{ text: lang.pct, class: 'legend-pct', padBefore: spaceWidth(11) },
-				], 11) +
+					{ text: ` ${lang.pct}`, class: 'legend-pct' },
+				]) +
 				'</text>',
 		);
-		lx += sw + 6 + approxTextWidth(label) + item_gap;
-	}
+	});
 	return items.join('\n');
 }
 
@@ -129,18 +115,15 @@ function activityRows(data: CardData): string {
 		const repo = activityRepoLabel(item);
 		const detail = activityDetailText(item);
 		const when = escapeXml(item.when);
-		const titleX = content_l + 20;
-		const sp = spaceWidth(12);
-		const titleTspans = positionedTspans(titleX, [
+		const titleTspans = flowTspans([
 			{ text: repo, class: repoClass },
-			dotSeparatorPart(sp),
-			{ text: detail },
-		], 12);
+			{ text: ` · ${detail}` },
+		]);
 		rows.push(
 			`    <g transform="translate(${content_l},${icon_y.toFixed(1)})">`,
 			activityIconMarkup(item, iconClass),
 			`    </g>`,
-			`    <text y="${row_y}" class="${titleClass}">${titleTspans}</text>`,
+			`    <text x="${content_l + 20}" y="${row_y}" class="${titleClass}">${titleTspans}</text>`,
 			`    <text x="${content_r}" y="${row_y}" class="${timeClass}" text-anchor="end">${when}</text>`,
 		);
 	});
@@ -218,14 +201,10 @@ export function renderProfileCard(data: CardData): string {
 	});
 
 	const metaLine = buildMetaLine(data);
-	const nameLine = positionedTspans(
-		content_l,
-		[
-			{ text: data.login },
-			{ text: `(${displayName})`, class: 'name-aka', padBefore: spaceWidth(20) },
-		],
-		20,
-	);
+	const nameLine = flowTspans([
+		{ text: data.login },
+		{ text: ` (${displayName})`, class: 'name-aka' },
+	]);
 
 	const descLangs = data.languages.map((l) => l.name).join(', ') || 'n/a';
 
