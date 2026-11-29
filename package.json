@@ -8,11 +8,13 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "render:fixture": "tsx scripts/render-fixture.ts",
+    "render:fixture:png": "tsx scripts/render-fixture.ts && node scripts/svg-to-png.mjs",
     "cf-typegen": "wrangler types"
   },
   "packageManager": "pnpm@10.30.0",
   "devDependencies": {
     "@types/node": "^22.15.29",
+    "sharp": "^0.35.6",
     "tsx": "^4.21.0",
     "typescript": "^5.9.3",
     "vitest": "^3.2.4",

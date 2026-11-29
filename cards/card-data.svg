@@ -24,6 +24,10 @@
     .act-repo { font-size: 12px; font-weight: 500; fill: #c9d1d9; }
     .act-title { font-size: 12px; fill: #8b949e; }
     .act-time { font-size: 11px; fill: #8b949e; }
+    .act-repo-private { fill: #6e7681; }
+    .act-title-private { fill: #6e7681; }
+    .act-time-private { fill: #6e7681; }
+    .icon-private { stroke: #6e7681; }
     .grid { stroke: #21262d; stroke-width: 1; fill: none; shape-rendering: crispEdges; }
     .divider { stroke: #21262d; stroke-width: 1; fill: none; shape-rendering: crispEdges; }
     .area { fill: #58a6ff; fill-opacity: 0.18; }
@@ -43,8 +47,8 @@
   <rect x="0.5" y="0.5" width="847" height="479" rx="12" ry="12" fill="#0d1117" stroke="#30363d" stroke-width="1"/>
 
   <g id="header">
-    <text x="32" y="44" class="name">hato810424 <tspan class="name-aka">(hato)</tspan></text>
-    <text x="32" y="66" class="meta"><tspan class="meta-em">4.51k</tspan> total contributions<tspan class="dot">  ·  </tspan><tspan class="meta-em">22</tspan> repos<tspan class="dot">  ·  </tspan>Joined <tspan class="meta-em">2020</tspan> · 6 years<tspan class="dot">  ·  </tspan>Aizu-Wakamatsu, Japan</text>
+    <text x="32" y="44" class="name"><tspan>hato810424</tspan><tspan class="name-aka" dx="4">(hato)</tspan></text>
+    <text x="32" y="66" class="meta"><tspan class="meta-em">4.51k</tspan><tspan dx="4">total contributions</tspan><tspan class="dot" dx="6">&#160;&#183;&#160;</tspan><tspan class="meta-em">22</tspan><tspan dx="4">repos</tspan><tspan class="dot" dx="6">&#160;&#183;&#160;</tspan><tspan>Joined</tspan><tspan class="meta-em" dx="4">2020</tspan><tspan class="dot" dx="4">&#160;&#183;&#160;</tspan><tspan>6 years</tspan><tspan class="dot" dx="6">&#160;&#183;&#160;</tspan><tspan>Aizu-Wakamatsu, Japan</tspan></text>
   </g>
 
   <g id="monthly">
@@ -114,15 +118,15 @@
     <rect x="812.14" y="290" width="3.86" height="8" fill="#3572A5"/>
     </g>
     <rect x="32.0" y="306" width="8" height="8" rx="1.5" fill="#3178c6"/>
-    <text x="46" y="313" class="legend"><tspan class="legend-name">TypeScript</tspan><tspan class="legend-pct">  72.9%</tspan></text>
+    <text x="46" y="313" class="legend"><tspan class="legend-name">TypeScript</tspan><tspan class="legend-pct" dx="6">72.9%</tspan></text>
     <rect x="158.9" y="306" width="8" height="8" rx="1.5" fill="#ff5a03"/>
-    <text x="172.88" y="313" class="legend"><tspan class="legend-name">Astro</tspan><tspan class="legend-pct">  18.2%</tspan></text>
+    <text x="172.88" y="313" class="legend"><tspan class="legend-name">Astro</tspan><tspan class="legend-pct" dx="6">18.2%</tspan></text>
     <rect x="255.9" y="306" width="8" height="8" rx="1.5" fill="#f1e05a"/>
-    <text x="269.95" y="313" class="legend"><tspan class="legend-name">JavaScript</tspan><tspan class="legend-pct">  7.4%</tspan></text>
+    <text x="269.95" y="313" class="legend"><tspan class="legend-name">JavaScript</tspan><tspan class="legend-pct" dx="6">7.4%</tspan></text>
     <rect x="376.6" y="306" width="8" height="8" rx="1.5" fill="#f34b7d"/>
-    <text x="390.55999999999995" y="313" class="legend"><tspan class="legend-name">C++</tspan><tspan class="legend-pct">  1.0%</tspan></text>
+    <text x="390.55999999999995" y="313" class="legend"><tspan class="legend-name">C++</tspan><tspan class="legend-pct" dx="6">1.0%</tspan></text>
     <rect x="460.3" y="306" width="8" height="8" rx="1.5" fill="#3572A5"/>
-    <text x="474.31999999999994" y="313" class="legend"><tspan class="legend-name">Python</tspan><tspan class="legend-pct">  0.5%</tspan></text>
+    <text x="474.31999999999994" y="313" class="legend"><tspan class="legend-name">Python</tspan><tspan class="legend-pct" dx="6">0.5%</tspan></text>
   </g>
 
   <line x1="32" x2="816" y1="332" y2="332" class="divider"/>
@@ -133,31 +137,25 @@
       <path class="icon" d="M6 1.3v2.9M6 7.8v2.9"/>
       <circle class="icon" cx="6" cy="6" r="1.9"/>
     </g>
-    <text x="52" y="368" class="act-title"><tspan class="act-repo">quickmail</tspan><tspan>  ·  Merge origin/main for deploy sync.</tspan></text>
-    <text x="816" y="368" class="act-time" text-anchor="end">1 month ago</text>
+    <text x="52" y="368" class="act-title"><tspan class="act-repo">quickmail</tspan><tspan class="dot" dx="4">&#160;&#183;&#160;</tspan><tspan dx="4">3 commits · Merge origin/main for deploy sync.</tspan></text>
+    <text x="816" y="368" class="act-time" text-anchor="end">1 week ago</text>
     <g transform="translate(32,380.5)">
-      <path class="icon" d="M6 1.3v2.9M6 7.8v2.9"/>
-      <circle class="icon" cx="6" cy="6" r="1.9"/>
+      <path class="icon icon-private" d="M6 1.3v2.9M6 7.8v2.9"/>
+      <circle class="icon icon-private" cx="6" cy="6" r="1.9"/>
     </g>
-    <text x="52" y="390" class="act-title"><tspan class="act-repo">whoami</tspan><tspan>  ·  chore: 自動デプロイ廃止</tspan></text>
-    <text x="816" y="390" class="act-time" text-anchor="end">1 month ago</text>
+    <text x="52" y="390" class="act-title act-title-private"><tspan class="act-repo act-repo-private">private repo</tspan><tspan class="dot" dx="4">&#160;&#183;&#160;</tspan><tspan dx="4">Committed to a private repository</tspan></text>
+    <text x="816" y="390" class="act-time act-time-private" text-anchor="end">2 days ago</text>
     <g transform="translate(32,402.5)">
-      <path class="icon" d="M6 1.3v2.9M6 7.8v2.9"/>
-      <circle class="icon" cx="6" cy="6" r="1.9"/>
+      <path class="icon icon-private" d="M6 1.3v2.9M6 7.8v2.9"/>
+      <circle class="icon icon-private" cx="6" cy="6" r="1.9"/>
     </g>
-    <text x="52" y="412" class="act-title"><tspan class="act-repo">partykit-video-sync</tspan><tspan>  ·  Initial commit of the PartyKit video sync app.</tspan></text>
-    <text x="816" y="412" class="act-time" text-anchor="end">2 months ago</text>
+    <text x="52" y="412" class="act-title act-title-private"><tspan class="act-repo act-repo-private">private repo</tspan><tspan class="dot" dx="4">&#160;&#183;&#160;</tspan><tspan dx="4">Opened a pull request in a private repository</tspan></text>
+    <text x="816" y="412" class="act-time act-time-private" text-anchor="end">3 days ago</text>
     <g transform="translate(32,424.5)">
       <path class="icon" d="M6 1.3v2.9M6 7.8v2.9"/>
       <circle class="icon" cx="6" cy="6" r="1.9"/>
     </g>
-    <text x="52" y="434" class="act-title"><tspan class="act-repo">uiapduino-ch32v003-solo</tspan><tspan>  ·  init</tspan></text>
-    <text x="816" y="434" class="act-time" text-anchor="end">3 months ago</text>
-    <g transform="translate(32,446.5)">
-      <path class="icon" d="M6 1.3v2.9M6 7.8v2.9"/>
-      <circle class="icon" cx="6" cy="6" r="1.9"/>
-    </g>
-    <text x="52" y="456" class="act-title"><tspan class="act-repo">Vanguard</tspan><tspan>  ·  feat: Dockerイメージの軽量化</tspan></text>
-    <text x="816" y="456" class="act-time" text-anchor="end">4 months ago</text>
+    <text x="52" y="434" class="act-title"><tspan class="act-repo">whoami</tspan><tspan class="dot" dx="4">&#160;&#183;&#160;</tspan><tspan dx="4">chore: 自動デプロイ廃止</tspan></text>
+    <text x="816" y="434" class="act-time" text-anchor="end">1 month ago</text>
   </g>
 </svg>

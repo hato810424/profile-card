@@ -2,12 +2,12 @@ import { monotoneCubicPath } from './charts.ts';
 import { activityDetailText, activityRepoLabel } from './activity.ts';
 import { escapeXml } from './escape.ts';
 import { formatLocaleInt } from './format.ts';
+import { dotSepTspan, tspans, type TspanPart } from './text-layout.ts';
 import type { CardData, LanguageSlice } from './types.ts';
 
 const W = 848;
 const H = 480;
 const PAD_X = 32;
-const PAD_Y = 26;
 const BG = '#0d1117';
 const BORDER = '#30363d';
 const TEXT = '#e6edf3';
@@ -65,6 +65,37 @@ function utcLabel(offset: number): string {
 	return offset > 0 ? `UTC+${offset}` : `UTC${offset}`;
 }
 
+function buildMetaLine(data: CardData): string {
+	const parts: string[] = [];
+	parts.push(
+		tspans([
+			{ text: data.totalContributionsLabel, class: 'meta-em' },
+			{ text: 'total contributions', dx: 4 },
+		]),
+	);
+	parts.push(
+		dotSepTspan(6),
+		tspans([
+			{ text: String(data.ownedRepos), class: 'meta-em', dx: 6 },
+			{ text: 'repos', dx: 4 },
+		]),
+	);
+	parts.push(dotSepTspan(6));
+	parts.push(
+		tspans([
+			{ text: 'Joined', dx: 6 },
+			{ text: String(data.joinedYear), class: 'meta-em', dx: 4 },
+		]),
+	);
+	parts.push(dotSepTspan(4));
+	parts.push(tspans([{ text: data.joinedAgo, dx: 4 }]));
+	if (data.location) {
+		parts.push(dotSepTspan(6));
+		parts.push(tspans([{ text: data.location, dx: 6 }]));
+	}
+	return parts.join('');
+}
+
 function langLegend(languages: LanguageSlice[]): string {
 	const items: string[] = [];
 	let lx = content_l;
@@ -75,8 +106,11 @@ function langLegend(languages: LanguageSlice[]): string {
 		items.push(
 			`    <rect x="${lx.toFixed(1)}" y="${legend_y - 8}" width="${sw}" height="${sw}" rx="1.5" fill="${escapeXml(lang.color)}"/>`,
 			`    <text x="${lx + sw + 6}" y="${legend_y - 1}" class="legend">` +
-				`<tspan class="legend-name">${escapeXml(lang.name)}</tspan>` +
-				`<tspan class="legend-pct">  ${escapeXml(lang.pct)}</tspan></text>`,
+				tspans([
+					{ text: lang.name, class: 'legend-name' },
+					{ text: lang.pct, class: 'legend-pct', dx: 6 },
+				]) +
+				'</text>',
 		);
 		lx += sw + 6 + approxTextWidth(label) + item_gap;
 	}
@@ -94,17 +128,19 @@ function activityRows(data: CardData): string {
 		const repoClass = priv ? 'act-repo act-repo-private' : 'act-repo';
 		const timeClass = priv ? 'act-time act-time-private' : 'act-time';
 		const iconClass = priv ? 'icon icon-private' : 'icon';
-		const repo = escapeXml(activityRepoLabel(item));
-		const detail = escapeXml(activityDetailText(item));
+		const repo = activityRepoLabel(item);
+		const detail = activityDetailText(item);
 		const when = escapeXml(item.when);
+		const titleTspans =
+			tspans([{ text: repo, class: repoClass }]) +
+			dotSepTspan(4) +
+			`<tspan dx="4">${escapeXml(detail)}</tspan>`;
 		rows.push(
 			`    <g transform="translate(${content_l},${icon_y.toFixed(1)})">`,
 			`      <path class="${iconClass}" d="M6 1.3v2.9M6 7.8v2.9"/>`,
 			`      <circle class="${iconClass}" cx="6" cy="6" r="1.9"/>`,
 			`    </g>`,
-			`    <text x="${content_l + 20}" y="${row_y}" class="${titleClass}">` +
-				`<tspan class="${repoClass}">${repo}</tspan>` +
-				`<tspan>  ·  ${detail}</tspan></text>`,
+			`    <text x="${content_l + 20}" y="${row_y}" class="${titleClass}">${titleTspans}</text>`,
 			`    <text x="${content_r}" y="${row_y}" class="${timeClass}" text-anchor="end">${when}</text>`,
 		);
 	});
@@ -113,8 +149,7 @@ function activityRows(data: CardData): string {
 }
 
 export function renderProfileCard(data: CardData): string {
-	const displayName = data.displayName ? escapeXml(data.displayName) : escapeXml(data.login);
-	const metaLocation = data.location ? escapeXml(data.location) : '';
+	const displayName = data.displayName ?? data.login;
 
 	const values = data.monthly.map((m) => m.count);
 	const labels = data.monthly.map((m) => m.label);
@@ -182,22 +217,17 @@ export function renderProfileCard(data: CardData): string {
 		return seg;
 	});
 
-	const metaParts = [
-		`<tspan class="meta-em">${escapeXml(data.totalContributionsLabel)}</tspan> total contributions`,
-		`<tspan class="dot">  ·  </tspan>`,
-		`<tspan class="meta-em">${data.ownedRepos}</tspan> repos`,
-		`<tspan class="dot">  ·  </tspan>`,
-		`Joined <tspan class="meta-em">${data.joinedYear}</tspan> · ${escapeXml(data.joinedAgo)}`,
-	];
-	if (metaLocation) {
-		metaParts.push(`<tspan class="dot">  ·  </tspan>`, metaLocation);
-	}
+	const metaLine = buildMetaLine(data);
+	const nameLine = tspans([
+		{ text: data.login },
+		{ text: `(${displayName})`, class: 'name-aka', dx: 4 },
+	]);
 
 	const descLangs = data.languages.map((l) => l.name).join(', ') || 'n/a';
 
 	return `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-labelledby="title desc">
-  <title id="title">${escapeXml(data.login)} (${displayName}) — GitHub profile summary</title>
+  <title id="title">${escapeXml(data.login)} (${escapeXml(displayName)}) — GitHub profile summary</title>
   <desc id="desc">${escapeXml(data.totalContributionsLabel)} total contributions, ${data.ownedRepos} repos, joined ${data.joinedYear}. ${data.contributionsLastYear} contributions in the last year. Top languages by commit: ${escapeXml(descLangs)}.</desc>
 
   <style>
@@ -244,8 +274,8 @@ export function renderProfileCard(data: CardData): string {
   <rect x="0.5" y="0.5" width="${W - 1}" height="${H - 1}" rx="${RX}" ry="${RX}" fill="${BG}" stroke="${BORDER}" stroke-width="1"/>
 
   <g id="header">
-    <text x="${content_l}" y="${header_name_y}" class="name">${escapeXml(data.login)} <tspan class="name-aka">(${displayName})</tspan></text>
-    <text x="${content_l}" y="${header_meta_y}" class="meta">${metaParts.join('')}</text>
+    <text x="${content_l}" y="${header_name_y}" class="name">${nameLine}</text>
+    <text x="${content_l}" y="${header_meta_y}" class="meta">${metaLine}</text>
   </g>
 
   <g id="monthly">

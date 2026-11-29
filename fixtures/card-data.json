@@ -38,9 +38,41 @@
       "kind": "commit",
       "repo": "quickmail",
       "title": "Merge origin/main for deploy sync.",
-      "when": "1 month ago",
+      "when": "1 week ago",
       "isPrivate": false,
-      "occurredAt": "2025-10-01T00:00:00Z"
+      "occurredAt": "2025-11-22T00:00:00Z"
+    },
+    {
+      "kind": "commit",
+      "repo": "quickmail",
+      "title": "fix: webhook retry",
+      "when": "1 week ago",
+      "isPrivate": false,
+      "occurredAt": "2025-11-21T00:00:00Z"
+    },
+    {
+      "kind": "commit",
+      "repo": "quickmail",
+      "title": "chore: bump deps",
+      "when": "2 weeks ago",
+      "isPrivate": false,
+      "occurredAt": "2025-11-20T00:00:00Z"
+    },
+    {
+      "kind": "commit",
+      "repo": "corp-internal-api",
+      "title": "SECRET: rotate production keys",
+      "when": "2 days ago",
+      "isPrivate": true,
+      "occurredAt": "2025-11-27T00:00:00Z"
+    },
+    {
+      "kind": "pull_request",
+      "repo": "corp-internal-api",
+      "title": "Add unreleased billing endpoint",
+      "when": "3 days ago",
+      "isPrivate": true,
+      "occurredAt": "2025-11-26T00:00:00Z"
     },
     {
       "kind": "commit",
@@ -49,30 +81,6 @@
       "when": "1 month ago",
       "isPrivate": false,
       "occurredAt": "2025-10-02T00:00:00Z"
-    },
-    {
-      "kind": "commit",
-      "repo": "partykit-video-sync",
-      "title": "Initial commit of the PartyKit video sync app.",
-      "when": "2 months ago",
-      "isPrivate": false,
-      "occurredAt": "2025-09-01T00:00:00Z"
-    },
-    {
-      "kind": "commit",
-      "repo": "uiapduino-ch32v003-solo",
-      "title": "init",
-      "when": "3 months ago",
-      "isPrivate": false,
-      "occurredAt": "2025-08-01T00:00:00Z"
-    },
-    {
-      "kind": "commit",
-      "repo": "Vanguard",
-      "title": "feat: Dockerイメージの軽量化",
-      "when": "4 months ago",
-      "isPrivate": false,
-      "occurredAt": "2025-07-01T00:00:00Z"
     }
   ]
 }
