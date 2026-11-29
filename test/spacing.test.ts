@@ -4,43 +4,42 @@ import { join } from 'node:path';
 import { renderProfileCard } from '../src/card/render.ts';
 import { maskAndGroupActivity } from '../src/card/activity.ts';
 import type { CardData } from '../src/card/types.ts';
+import { PRIVATE_COMMIT_LABEL } from '../src/card/private.ts';
 
-function inlineRun(svg: string, className: string): string {
-	return svg.match(new RegExp(`<text[^>]*class="${className}"[^>]*>([\\s\\S]*?)<\\/text>`))?.[1] ?? '';
-}
-
-describe('SVG flowing inline tspans (no width estimation)', () => {
+describe('SVG nbsp boundaries (camo + resvg)', () => {
 	const data = JSON.parse(
 		readFileSync(join(process.cwd(), 'fixtures/card-data.json'), 'utf-8'),
 	) as CardData;
 	data.recentActivity = maskAndGroupActivity(data.recentActivity);
 	const svg = renderProfileCard(data);
 
-	it('meta line uses one text with flowing tspans and literal spaces', () => {
-		const meta = inlineRun(svg, 'meta');
-		expect(meta).toContain('<tspan class="meta-em">4.51k</tspan>');
-		expect(meta).toContain('<tspan> total contributions · </tspan>');
-		expect(meta).toContain('<tspan class="meta-em">22</tspan>');
-		expect(meta).toContain('<tspan> repos · Joined </tspan>');
-		expect(meta).toContain('Aizu-Wakamatsu, Japan');
-		expect(meta).not.toMatch(/<tspan[^>]*\s(x|dx)=/);
+	it('marks preserve text runs and nbsp entity boundaries', () => {
+		expect(svg).toContain('xml:space="preserve"');
+		expect(svg).not.toContain('<tspan> (hato)</tspan>');
+		expect(svg).toContain('<tspan class="name-aka">&#160;(hato)</tspan>');
+		expect(svg).toContain('<tspan>hato810424&#160;</tspan>');
+		expect(svg).toContain(
+			'<tspan class="meta-em">4.51k&#160;</tspan><tspan>&#160;total contributions&#160;·&#160;</tspan>',
+		);
+		expect(svg).toContain('<tspan class="meta-em">22&#160;</tspan>');
+		expect(svg).toContain('<tspan>&#160;repos&#160;·&#160;Joined&#160;</tspan>');
+		expect(svg).toContain(
+			'<tspan>&#160;·&#160;6 years&#160;·&#160;Aizu-Wakamatsu, Japan</tspan>',
+		);
+		expect(svg).toContain('<tspan class="legend-name">TypeScript&#160;</tspan>');
+		expect(svg).toContain(
+			'<tspan class="act-repo">quickmail&#160;·&#160;</tspan><tspan>3 commits&#160;·&#160;Merge origin/main for deploy sync.</tspan>',
+		);
+		expect(svg).toContain(
+			`<tspan class="act-repo act-repo-private">private repo&#160;·&#160;</tspan><tspan>${PRIVATE_COMMIT_LABEL}</tspan>`,
+		);
 	});
 
-	it('legend uses fixed columns and flowing name + pct', () => {
-		expect(svg).toMatch(/<text x="46" y="313" class="legend">/);
-		expect(svg).toContain(
-			'<tspan class="legend-name">TypeScript </tspan><tspan class="legend-pct">72.9%</tspan>',
-		);
-		expect(svg).not.toMatch(/class="legend"[^>]*>[\s\S]*<tspan[^>]*\sdx=/);
-	});
-
-	it('activity title is one flowing text per row', () => {
-		expect(svg).toContain(
-			'<tspan class="act-repo">quickmail · </tspan><tspan>3 commits · Merge origin/main for deploy sync.</tspan>',
-		);
-		const actTitles = [...svg.matchAll(/class="act-title[^"]*">([\s\S]*?)<\/text>/g)].map((m) => m[1]);
-		for (const run of actTitles) {
-			expect(run).not.toMatch(/<tspan[^>]*\s(x|dx)=/);
+	it('has no newlines inside preserve text runs', () => {
+		const runs = [...svg.matchAll(/<text xml:space="preserve"[^>]*>([^<]*(?:<tspan[^>]*>[^<]*<\/tspan>)+[^<]*)<\/text>/g)];
+		expect(runs.length).toBeGreaterThan(3);
+		for (const [, inner] of runs) {
+			expect(inner).not.toMatch(/\n\s+/);
 		}
 	});
 

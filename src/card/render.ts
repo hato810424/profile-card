@@ -2,7 +2,13 @@ import { monotoneCubicPath } from './charts.ts';
 import { activityDetailText, activityRepoLabel } from './activity.ts';
 import { escapeXml } from './escape.ts';
 import { formatLocaleInt } from './format.ts';
-import { flowTspans, LEGEND_SWATCH, LEGEND_SWATCH_X, LEGEND_TEXT_OFFSET } from './text-layout.ts';
+import {
+	flowTspans,
+	LEGEND_SWATCH,
+	LEGEND_SWATCH_X,
+	LEGEND_TEXT_OFFSET,
+	preserveText,
+} from './text-layout.ts';
 import type { ActivityItem } from './types.ts';
 import type { CardData, LanguageSlice } from './types.ts';
 
@@ -91,12 +97,10 @@ function langLegend(languages: LanguageSlice[]): string {
 		const tx = lx + LEGEND_TEXT_OFFSET;
 		items.push(
 			`    <rect x="${lx.toFixed(1)}" y="${legend_y - 8}" width="${LEGEND_SWATCH}" height="${LEGEND_SWATCH}" rx="1.5" fill="${escapeXml(lang.color)}"/>`,
-			`    <text x="${tx}" y="${legend_y - 1}" class="legend">` +
-				flowTspans([
-					{ text: `${lang.name} `, class: 'legend-name' },
-					{ text: lang.pct, class: 'legend-pct' },
-				]) +
-				'</text>',
+			`    ${preserveText(`x="${tx}" y="${legend_y - 1}" class="legend"`, flowTspans([
+				{ text: `${lang.name} `, class: 'legend-name' },
+				{ text: lang.pct, class: 'legend-pct' },
+			]))}`,
 		);
 	});
 	return items.join('\n');
@@ -124,7 +128,7 @@ function activityRows(data: CardData): string {
 			`    <g transform="translate(${content_l},${icon_y.toFixed(1)})">`,
 			activityIconMarkup(item, iconClass),
 			`    </g>`,
-			`    <text x="${content_l + 20}" y="${row_y}" class="${titleClass}">${titleTspans}</text>`,
+			`    ${preserveText(`x="${content_l + 20}" y="${row_y}" class="${titleClass}"`, titleTspans)}`,
 			`    <text x="${content_r}" y="${row_y}" class="${timeClass}" text-anchor="end">${when}</text>`,
 		);
 	});
@@ -258,8 +262,8 @@ export function renderProfileCard(data: CardData): string {
   <rect x="0.5" y="0.5" width="${W - 1}" height="${H - 1}" rx="${RX}" ry="${RX}" fill="${BG}" stroke="${BORDER}" stroke-width="1"/>
 
   <g id="header">
-    <text x="${content_l}" y="${header_name_y}" class="name">${nameLine}</text>
-    <text x="${content_l}" y="${header_meta_y}" class="meta">${metaLine}</text>
+    ${preserveText(`x="${content_l}" y="${header_name_y}" class="name"`, nameLine)}
+    ${preserveText(`x="${content_l}" y="${header_meta_y}" class="meta"`, metaLine)}
   </g>
 
   <g id="monthly">
