@@ -15,6 +15,12 @@ function sameCommitGroup(a: ActivityItem, b: ActivityItem): boolean {
 	);
 }
 
+export function sortActivityNewestFirst(items: ActivityItem[]): ActivityItem[] {
+	return [...items].sort(
+		(a, b) => new Date(b.occurredAt).getTime() - new Date(a.occurredAt).getTime(),
+	);
+}
+
 /**
  * Merge consecutive commit rows for the same repository (newest first).
  * Pull requests are never merged. Returns at most `maxRows` rows.
@@ -61,7 +67,8 @@ export function activityDetailText(item: ActivityItem): string {
 }
 
 export function maskAndGroupActivity(items: ActivityItem[]): ActivityItem[] {
-	const grouped = groupConsecutiveCommits(items);
+	const sorted = sortActivityNewestFirst(items);
+	const grouped = groupConsecutiveCommits(sorted);
 	return grouped.map((item) => maskActivityItem(item));
 }
 

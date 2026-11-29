@@ -2,7 +2,14 @@ import { monotoneCubicPath } from './charts.ts';
 import { activityDetailText, activityRepoLabel } from './activity.ts';
 import { escapeXml } from './escape.ts';
 import { formatLocaleInt } from './format.ts';
-import { dotSepTspan, tspans, type TspanPart } from './text-layout.ts';
+import {
+	approxTextWidth,
+	dotSeparatorPart,
+	positionedTspans,
+	spaceWidth,
+	tspans,
+} from './text-layout.ts';
+import type { ActivityItem } from './types.ts';
 import type { CardData, LanguageSlice } from './types.ts';
 
 const W = 848;
@@ -48,52 +55,43 @@ const legend_y = 314;
 const divider_y = 332;
 const activity_title_y = 350;
 
-function approxTextWidth(s: string, size = 11): number {
-	let w = 0;
-	for (const ch of s) {
-		if (ch === ' ') w += size * 0.28;
-		else if ('iltjfrI.,:·\'%'.includes(ch)) w += size * 0.32;
-		else if ('mwMW@'.includes(ch)) w += size * 0.82;
-		else if (ch >= 'A' && ch <= 'Z') w += size * 0.68;
-		else w += size * 0.57;
-	}
-	return w;
-}
-
 function utcLabel(offset: number): string {
 	if (offset === 0) return 'UTC';
 	return offset > 0 ? `UTC+${offset}` : `UTC${offset}`;
 }
 
 function buildMetaLine(data: CardData): string {
-	const parts: string[] = [];
-	parts.push(
-		tspans([
-			{ text: data.totalContributionsLabel, class: 'meta-em' },
-			{ text: 'total contributions', dx: 4 },
-		]),
-	);
-	parts.push(
-		dotSepTspan(6),
-		tspans([
-			{ text: String(data.ownedRepos), class: 'meta-em', dx: 6 },
-			{ text: 'repos', dx: 4 },
-		]),
-	);
-	parts.push(dotSepTspan(6));
-	parts.push(
-		tspans([
-			{ text: 'Joined', dx: 6 },
-			{ text: String(data.joinedYear), class: 'meta-em', dx: 4 },
-		]),
-	);
-	parts.push(dotSepTspan(4));
-	parts.push(tspans([{ text: data.joinedAgo, dx: 4 }]));
+	const sp = spaceWidth(12);
+	const segments = [
+		{ text: data.totalContributionsLabel, class: 'meta-em' },
+		{ text: 'total contributions', padBefore: sp },
+		dotSeparatorPart(sp),
+		{ text: String(data.ownedRepos), class: 'meta-em' },
+		{ text: 'repos', padBefore: sp },
+		dotSeparatorPart(sp),
+		{ text: 'Joined' },
+		{ text: String(data.joinedYear), class: 'meta-em', padBefore: sp },
+		dotSeparatorPart(sp),
+		{ text: data.joinedAgo },
+	];
 	if (data.location) {
-		parts.push(dotSepTspan(6));
-		parts.push(tspans([{ text: data.location, dx: 6 }]));
+		segments.push(dotSeparatorPart(sp), { text: data.location });
 	}
-	return parts.join('');
+	return positionedTspans(content_l, segments, 12);
+}
+
+function activityIconMarkup(item: ActivityItem, iconClass: string): string {
+	if (item.kind === 'pull_request') {
+		return (
+			`      <circle class="${iconClass}" cx="3.2" cy="3" r="1.45" fill="none"/>` +
+			`      <circle class="${iconClass}" cx="8.8" cy="3" r="1.45" fill="none"/>` +
+			`      <path class="${iconClass}" d="M3.2 4.45v2.2M3.2 6.65h5.6M8.8 4.45v1.2"/>`
+		);
+	}
+	return (
+		`      <path class="${iconClass}" d="M6 1.3v2.9M6 7.8v2.9"/>` +
+		`      <circle class="${iconClass}" cx="6" cy="6" r="1.9" fill="none"/>`
+	);
 }
 
 function langLegend(languages: LanguageSlice[]): string {
@@ -105,11 +103,11 @@ function langLegend(languages: LanguageSlice[]): string {
 		const label = `${lang.name}  ${lang.pct}`;
 		items.push(
 			`    <rect x="${lx.toFixed(1)}" y="${legend_y - 8}" width="${sw}" height="${sw}" rx="1.5" fill="${escapeXml(lang.color)}"/>`,
-			`    <text x="${lx + sw + 6}" y="${legend_y - 1}" class="legend">` +
-				tspans([
+			`    <text y="${legend_y - 1}" class="legend">` +
+				positionedTspans(lx + sw + 6, [
 					{ text: lang.name, class: 'legend-name' },
-					{ text: lang.pct, class: 'legend-pct', dx: 6 },
-				]) +
+					{ text: lang.pct, class: 'legend-pct', padBefore: spaceWidth(11) },
+				], 11) +
 				'</text>',
 		);
 		lx += sw + 6 + approxTextWidth(label) + item_gap;
@@ -131,16 +129,18 @@ function activityRows(data: CardData): string {
 		const repo = activityRepoLabel(item);
 		const detail = activityDetailText(item);
 		const when = escapeXml(item.when);
-		const titleTspans =
-			tspans([{ text: repo, class: repoClass }]) +
-			dotSepTspan(4) +
-			`<tspan dx="4">${escapeXml(detail)}</tspan>`;
+		const titleX = content_l + 20;
+		const sp = spaceWidth(12);
+		const titleTspans = positionedTspans(titleX, [
+			{ text: repo, class: repoClass },
+			dotSeparatorPart(sp),
+			{ text: detail },
+		], 12);
 		rows.push(
 			`    <g transform="translate(${content_l},${icon_y.toFixed(1)})">`,
-			`      <path class="${iconClass}" d="M6 1.3v2.9M6 7.8v2.9"/>`,
-			`      <circle class="${iconClass}" cx="6" cy="6" r="1.9"/>`,
+			activityIconMarkup(item, iconClass),
 			`    </g>`,
-			`    <text x="${content_l + 20}" y="${row_y}" class="${titleClass}">${titleTspans}</text>`,
+			`    <text y="${row_y}" class="${titleClass}">${titleTspans}</text>`,
 			`    <text x="${content_r}" y="${row_y}" class="${timeClass}" text-anchor="end">${when}</text>`,
 		);
 	});
@@ -218,10 +218,14 @@ export function renderProfileCard(data: CardData): string {
 	});
 
 	const metaLine = buildMetaLine(data);
-	const nameLine = tspans([
-		{ text: data.login },
-		{ text: `(${displayName})`, class: 'name-aka', dx: 4 },
-	]);
+	const nameLine = positionedTspans(
+		content_l,
+		[
+			{ text: data.login },
+			{ text: `(${displayName})`, class: 'name-aka', padBefore: spaceWidth(20) },
+		],
+		20,
+	);
 
 	const descLangs = data.languages.map((l) => l.name).join(', ') || 'n/a';
 

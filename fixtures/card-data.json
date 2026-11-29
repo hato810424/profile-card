@@ -40,39 +40,7 @@
       "title": "Merge origin/main for deploy sync.",
       "when": "1 week ago",
       "isPrivate": false,
-      "occurredAt": "2025-11-22T00:00:00Z"
-    },
-    {
-      "kind": "commit",
-      "repo": "quickmail",
-      "title": "fix: webhook retry",
-      "when": "1 week ago",
-      "isPrivate": false,
-      "occurredAt": "2025-11-21T00:00:00Z"
-    },
-    {
-      "kind": "commit",
-      "repo": "quickmail",
-      "title": "chore: bump deps",
-      "when": "2 weeks ago",
-      "isPrivate": false,
-      "occurredAt": "2025-11-20T00:00:00Z"
-    },
-    {
-      "kind": "commit",
-      "repo": "corp-internal-api",
-      "title": "SECRET: rotate production keys",
-      "when": "2 days ago",
-      "isPrivate": true,
-      "occurredAt": "2025-11-27T00:00:00Z"
-    },
-    {
-      "kind": "pull_request",
-      "repo": "corp-internal-api",
-      "title": "Add unreleased billing endpoint",
-      "when": "3 days ago",
-      "isPrivate": true,
-      "occurredAt": "2025-11-26T00:00:00Z"
+      "occurredAt": "2025-11-22T12:00:00Z"
     },
     {
       "kind": "commit",
@@ -81,6 +49,46 @@
       "when": "1 month ago",
       "isPrivate": false,
       "occurredAt": "2025-10-02T00:00:00Z"
+    },
+    {
+      "kind": "commit",
+      "repo": "quickmail",
+      "title": "fix: webhook retry",
+      "when": "1 week ago",
+      "isPrivate": false,
+      "occurredAt": "2025-11-21T18:00:00Z"
+    },
+    {
+      "kind": "commit",
+      "repo": "corp-internal-api",
+      "title": "SECRET: rotate production keys",
+      "when": "2 days ago",
+      "isPrivate": true,
+      "occurredAt": "2025-11-27T09:00:00Z"
+    },
+    {
+      "kind": "pull_request",
+      "repo": "corp-internal-api",
+      "title": "Add unreleased billing endpoint",
+      "when": "3 days ago",
+      "isPrivate": true,
+      "occurredAt": "2025-11-26T15:00:00Z"
+    },
+    {
+      "kind": "commit",
+      "repo": "quickmail",
+      "title": "chore: bump deps",
+      "when": "2 weeks ago",
+      "isPrivate": false,
+      "occurredAt": "2025-11-20T08:00:00Z"
+    },
+    {
+      "kind": "commit",
+      "repo": "partykit-video-sync",
+      "title": "Initial commit of the PartyKit video sync app.",
+      "when": "3 weeks ago",
+      "isPrivate": false,
+      "occurredAt": "2025-11-10T10:00:00Z"
     }
   ]
 }

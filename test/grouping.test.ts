@@ -3,6 +3,7 @@ import {
 	activityDetailText,
 	groupConsecutiveCommits,
 	maskAndGroupActivity,
+	sortActivityNewestFirst,
 } from '../src/card/activity.ts';
 import { PRIVATE_COMMIT_LABEL, PRIVATE_REPO_LABEL } from '../src/card/private.ts';
 import type { ActivityItem } from '../src/card/types.ts';
@@ -74,6 +75,17 @@ describe('groupConsecutiveCommits', () => {
 		expect(grouped).toHaveLength(2);
 		expect(grouped[0].commitCount).toBe(1);
 		expect(grouped[1].commitCount).toBe(1);
+	});
+
+	it('sorts by occurredAt before grouping', () => {
+		const items = [
+			commit('old', 'a', '2020-01-01T00:00:00Z'),
+			commit('new', 'b', '2025-01-01T00:00:00Z'),
+		];
+		const sorted = sortActivityNewestFirst(items);
+		expect(sorted[0].repo).toBe('new');
+		const grouped = maskAndGroupActivity(items);
+		expect(grouped[0].repo).toBe('new');
 	});
 
 	it('returns at most five rows after grouping', () => {
