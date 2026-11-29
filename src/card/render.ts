@@ -2,13 +2,8 @@ import { monotoneCubicPath } from './charts.ts';
 import { activityDetailText, activityRepoLabel } from './activity.ts';
 import { escapeXml } from './escape.ts';
 import { formatLocaleInt } from './format.ts';
-import {
-	flowTspans,
-	LEGEND_SWATCH,
-	LEGEND_SWATCH_X,
-	LEGEND_TEXT_OFFSET,
-	preserveText,
-} from './text-layout.ts';
+import { layoutLanguageLegend } from './legend-layout.ts';
+import { flowTspans, LEGEND_SWATCH, preserveText } from './text-layout.ts';
 import type { ActivityItem } from './types.ts';
 import type { CardData, LanguageSlice } from './types.ts';
 
@@ -91,13 +86,13 @@ function activityIconMarkup(item: ActivityItem, iconClass: string): string {
 }
 
 function langLegend(languages: LanguageSlice[]): string {
+	const layout = layoutLanguageLegend(languages, content_l);
 	const items: string[] = [];
-	languages.forEach((lang, i) => {
-		const lx = LEGEND_SWATCH_X[i] ?? content_l + i * 128;
-		const tx = lx + LEGEND_TEXT_OFFSET;
+	layout.forEach((pos, i) => {
+		const lang = languages[i];
 		items.push(
-			`    <rect x="${lx.toFixed(1)}" y="${legend_y - 8}" width="${LEGEND_SWATCH}" height="${LEGEND_SWATCH}" rx="1.5" fill="${escapeXml(lang.color)}"/>`,
-			`    ${preserveText(`x="${tx}" y="${legend_y - 1}" class="legend"`, flowTspans([
+			`    <rect x="${pos.swatchX.toFixed(2)}" y="${legend_y - 8}" width="${LEGEND_SWATCH}" height="${LEGEND_SWATCH}" rx="1.5" fill="${escapeXml(lang.color)}"/>`,
+			`    ${preserveText(`x="${pos.textX.toFixed(2)}" y="${legend_y - 1}" class="legend"`, flowTspans([
 				{ text: `${lang.name} `, class: 'legend-name' },
 				{ text: lang.pct, class: 'legend-pct' },
 			]))}`,

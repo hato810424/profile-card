@@ -9,6 +9,6 @@
 	"compatibility_flags": ["nodejs_compat"],
 	"vars": {
 		"USERNAME": "hato810424",
-		"CACHE_GENERATION": "2"
+		"CACHE_GENERATION": "3"
 	}
 }

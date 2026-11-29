@@ -105,7 +105,7 @@ interface GithubEvent {
 	payload: {
 		commits?: Array<{ message: string }>;
 		action?: string;
-		pull_request?: { title: string; merged?: boolean };
+		pull_request?: { title?: string; merged?: boolean; number?: number };
 	};
 }
 
@@ -240,7 +240,45 @@ function isPrivateRepoName(repoFull: string, isPublicEvent: boolean): boolean {
 	return false;
 }
 
-async function fetchRecentActivity(
+async function fetchPullRequestTitle(
+	token: string,
+	repoFull: string,
+	number: number,
+	cache: Map<string, string>,
+): Promise<string | null> {
+	const key = `${repoFull}#${number}`;
+	const hit = cache.get(key);
+	if (hit) return hit;
+	try {
+		const pr = await githubRest<{ title?: string }>(
+			token,
+			`/repos/${repoFull}/pulls/${number}`,
+		);
+		const title = pr.title?.trim() || null;
+		if (title) cache.set(key, title);
+		return title;
+	} catch (err) {
+		const msg = err instanceof Error ? err.message : String(err);
+		console.error('[profile-card] activity: pull title', repoFull, number, msg);
+		return null;
+	}
+}
+
+async function resolvePullRequestTitle(
+	token: string,
+	repoFull: string,
+	pr: { title?: string; number?: number },
+	isPrivate: boolean,
+	cache: Map<string, string>,
+): Promise<string> {
+	const embedded = pr.title?.trim();
+	if (embedded) return embedded;
+	if (isPrivate || pr.number == null) return 'Pull request';
+	const fetched = await fetchPullRequestTitle(token, repoFull, pr.number, cache);
+	return fetched ?? 'Pull request';
+}
+
+export async function fetchRecentActivity(
 	username: string,
 	token: string,
 	now: Date,
@@ -253,38 +291,40 @@ async function fetchRecentActivity(
 		);
 
 		const items: ActivityItem[] = [];
+		const prTitleCache = new Map<string, string>();
 
 		for (const ev of events) {
-		const repoFull = ev.repo?.name ?? '';
-		const isPrivate = isPrivateRepoName(repoFull, ev.public);
+			const repoFull = ev.repo?.name ?? '';
+			const isPrivate = isPrivateRepoName(repoFull, ev.public);
 
-		if (ev.type === 'PushEvent') {
-			const commits = ev.payload?.commits ?? [];
-			const message = commits.length > 0 ? commits[commits.length - 1].message.split('\n')[0].trim() : 'Pushed commits';
-			items.push({
-				kind: 'commit',
-				repo: repoShortName(repoFull),
-				title: message,
-				when: relativeTime(ev.created_at, now),
-				isPrivate,
-				occurredAt: ev.created_at,
-			});
-		} else if (ev.type === 'PullRequestEvent') {
-			const action = ev.payload?.action;
-			if (action !== 'opened' && action !== 'closed') continue;
-			const pr = ev.payload?.pull_request;
-			if (!pr) continue;
-			if (action === 'closed' && !pr.merged) continue;
-			const title = pr.title?.trim() || 'Pull request';
-			items.push({
-				kind: 'pull_request',
-				repo: repoShortName(repoFull),
-				title,
-				when: relativeTime(ev.created_at, now),
-				isPrivate,
-				occurredAt: ev.created_at,
-			});
-		}
+			if (ev.type === 'PushEvent') {
+				const commits = ev.payload?.commits ?? [];
+				const message =
+					commits.length > 0 ? commits[commits.length - 1].message.split('\n')[0].trim() : 'Pushed commits';
+				items.push({
+					kind: 'commit',
+					repo: repoShortName(repoFull),
+					title: message,
+					when: relativeTime(ev.created_at, now),
+					isPrivate,
+					occurredAt: ev.created_at,
+				});
+			} else if (ev.type === 'PullRequestEvent') {
+				const action = ev.payload?.action;
+				if (action !== 'opened' && action !== 'closed') continue;
+				const pr = ev.payload?.pull_request;
+				if (!pr) continue;
+				if (action === 'closed' && !pr.merged) continue;
+				const title = await resolvePullRequestTitle(token, repoFull, pr, isPrivate, prTitleCache);
+				items.push({
+					kind: 'pull_request',
+					repo: repoShortName(repoFull),
+					title,
+					when: relativeTime(ev.created_at, now),
+					isPrivate,
+					occurredAt: ev.created_at,
+				});
+			}
 		}
 
 		return maskAndGroupActivity(items);
