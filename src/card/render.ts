@@ -69,8 +69,8 @@ function buildMetaLine(data: CardData): string {
 		{ text: String(data.joinedYear), class: 'meta-em' },
 		{
 			text: data.location
-				? ` · ${data.joinedAgo} · ${data.location}`
-				: ` · ${data.joinedAgo}`,
+				? `· ${data.joinedAgo} · ${data.location}`
+				: `· ${data.joinedAgo}`,
 		},
 	];
 	return flowTspans(parts);

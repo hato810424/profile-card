@@ -13,18 +13,17 @@ describe('SVG nbsp boundaries (camo + resvg)', () => {
 	data.recentActivity = maskAndGroupActivity(data.recentActivity);
 	const svg = renderProfileCard(data);
 
-	it('marks preserve text runs and nbsp entity boundaries', () => {
+	it('marks preserve text runs and single nbsp per boundary', () => {
 		expect(svg).toContain('xml:space="preserve"');
-		expect(svg).not.toContain('<tspan> (hato)</tspan>');
-		expect(svg).toContain('<tspan class="name-aka">&#160;(hato)</tspan>');
-		expect(svg).toContain('<tspan>hato810424&#160;</tspan>');
+		expect(svg).toContain('<tspan>hato810424&#160;</tspan><tspan class="name-aka">(hato)</tspan>');
 		expect(svg).toContain(
-			'<tspan class="meta-em">4.51k&#160;</tspan><tspan>&#160;total contributions&#160;·&#160;</tspan>',
+			'<tspan class="meta-em">4.51k&#160;</tspan><tspan>total contributions&#160;·&#160;</tspan>',
 		);
-		expect(svg).toContain('<tspan class="meta-em">22&#160;</tspan>');
-		expect(svg).toContain('<tspan>&#160;repos&#160;·&#160;Joined&#160;</tspan>');
 		expect(svg).toContain(
-			'<tspan>&#160;·&#160;6 years&#160;·&#160;Aizu-Wakamatsu, Japan</tspan>',
+			'<tspan class="meta-em">22&#160;</tspan><tspan>repos&#160;·&#160;Joined&#160;</tspan>',
+		);
+		expect(svg).toContain(
+			'<tspan class="meta-em">2020&#160;</tspan><tspan>· 6 years&#160;·&#160;Aizu-Wakamatsu, Japan</tspan>',
 		);
 		expect(svg).toContain('<tspan class="legend-name">TypeScript&#160;</tspan>');
 		expect(svg).toContain(
@@ -33,6 +32,11 @@ describe('SVG nbsp boundaries (camo + resvg)', () => {
 		expect(svg).toContain(
 			`<tspan class="act-repo act-repo-private">private repo&#160;·&#160;</tspan><tspan>${PRIVATE_COMMIT_LABEL}</tspan>`,
 		);
+	});
+
+	it('never doubles &#160; across tspans or inline', () => {
+		expect(svg).not.toMatch(/&#160;<\/tspan><tspan[^>]*>&#160;/);
+		expect(svg).not.toContain('&#160;&#160;');
 	});
 
 	it('has no newlines inside preserve text runs', () => {

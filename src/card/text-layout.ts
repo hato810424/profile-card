@@ -5,25 +5,32 @@ export type FlowPart = {
 	class?: string;
 };
 
-/** Turn boundary spaces and spaces around · into &#160; (camo/resvg-safe). */
+/** Encode interior middot gaps and trailing boundary space as &#160; (never leading). */
 export function toSvgTextContent(text: string): string {
 	let s = text.replace(/ · /g, '\u00a0·\u00a0');
-	if (s.startsWith(' ')) s = `\u00a0${s.slice(1)}`;
 	if (s.endsWith(' ')) s = `${s.slice(0, -1)}\u00a0`;
 	return escapeXml(s).replace(/\u00a0/g, '&#160;');
 }
 
-/** Inline tspans with no x/dx — boundary gaps encoded as &#160; on both sides. */
+/**
+ * One &#160; per tspan boundary: trailing on the previous part only.
+ * Leading spaces on parts after the first are stripped (handled by prior trailing).
+ */
 export function flowTspans(parts: FlowPart[]): string {
+	const texts = parts.map((p) => p.text);
+	for (let i = 1; i < texts.length; i++) {
+		texts[i] = texts[i].replace(/^\s+/, '');
+	}
+	for (let i = 0; i < texts.length - 1; i++) {
+		const cur = texts[i];
+		if (!cur.endsWith(' ') && !/[\u00a0·]$/.test(cur)) {
+			texts[i] = `${cur} `;
+		}
+	}
 	return parts
 		.map((part, i) => {
-			let text = part.text;
-			const next = parts[i + 1];
-			if (next && !text.endsWith(' ') && !/[\u00a0·]$/.test(text)) {
-				text += ' ';
-			}
 			const cls = part.class ? ` class="${part.class}"` : '';
-			return `<tspan${cls}>${toSvgTextContent(text)}</tspan>`;
+			return `<tspan${cls}>${toSvgTextContent(texts[i])}</tspan>`;
 		})
 		.join('');
 }
