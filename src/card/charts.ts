@@ -83,9 +83,23 @@ export function hourlyYMaxFromPeak(peak: number): number {
 	return nextTen;
 }
 
+export const HOURLY_CHART_PLOT_H = 112;
+const MIN_TICK_LABEL_GAP_PX = 24;
+const MIN_TICK_GAP_STEP_RATIO = 0.35;
+
 const TICK_STEPS = [50, 25, 20, 10, 5] as const;
 
-function buildHourlyTicks(yMax: number): number[] {
+function tickPixelGap(a: number, b: number, yMax: number, plotH: number): number {
+	return (Math.abs(b - a) / yMax) * plotH;
+}
+
+function minAllowedTickGap(yMax: number, plotH: number, stepHint: number): number {
+	const fromPixels = (MIN_TICK_LABEL_GAP_PX / plotH) * yMax;
+	const fromStep = stepHint * MIN_TICK_GAP_STEP_RATIO;
+	return Math.max(fromPixels, fromStep);
+}
+
+function buildHourlyTickCandidates(yMax: number): number[] {
 	for (const step of TICK_STEPS) {
 		const inner: number[] = [];
 		for (let t = step; t < yMax; t += step) inner.push(t);
@@ -101,8 +115,63 @@ function buildHourlyTicks(yMax: number): number[] {
 		.slice(0, 4);
 }
 
+/** Drop intermediates too close to ymax or the previous kept label (pixel + step rules). */
+export function filterHourlyTicks(
+	candidates: number[],
+	yMax: number,
+	plotH: number,
+): number[] {
+	if (candidates.length <= 2) return candidates;
+	const top = candidates[candidates.length - 1];
+	const stepHint = top / Math.max(candidates.length - 1, 1);
+	const minGap = minAllowedTickGap(yMax, plotH, stepHint);
+
+	const kept: number[] = [candidates[0]];
+	for (let i = 1; i < candidates.length - 1; i++) {
+		const t = candidates[i];
+		const gapToMaxVal = top - t;
+		const gapToPrevVal = t - kept[kept.length - 1];
+		if (gapToMaxVal < minGap || gapToPrevVal < minGap) continue;
+		if (tickPixelGap(t, top, yMax, plotH) < MIN_TICK_LABEL_GAP_PX) continue;
+		if (tickPixelGap(kept[kept.length - 1], t, yMax, plotH) < MIN_TICK_LABEL_GAP_PX) continue;
+		kept.push(t);
+	}
+	kept.push(top);
+
+	if (kept.length === 2 && top >= 20) {
+		const mid = Math.round(top / 2);
+		if (
+			mid > 0 &&
+			mid < top &&
+			tickPixelGap(mid, top, yMax, plotH) >= MIN_TICK_LABEL_GAP_PX &&
+			tickPixelGap(0, mid, yMax, plotH) >= MIN_TICK_LABEL_GAP_PX
+		) {
+			kept.splice(1, 0, mid);
+		}
+	}
+
+	return [...new Set(kept)].sort((a, b) => a - b);
+}
+
+export function minHourlyTickPixelGap(
+	ticks: number[],
+	yMax: number,
+	plotH: number,
+): number {
+	let min = Infinity;
+	for (let i = 1; i < ticks.length; i++) {
+		min = Math.min(min, tickPixelGap(ticks[i - 1], ticks[i], yMax, plotH));
+	}
+	return min;
+}
+
 /** Tick marks for the hourly bar chart (always includes 0 and yMax). */
-export function hourlyYAxis(peak: number): { yMax: number; ticks: number[] } {
+export function hourlyYAxis(
+	peak: number,
+	plotH: number = HOURLY_CHART_PLOT_H,
+): { yMax: number; ticks: number[] } {
 	const yMax = hourlyYMaxFromPeak(peak);
-	return { yMax, ticks: buildHourlyTicks(yMax) };
+	const candidates = buildHourlyTickCandidates(yMax);
+	const ticks = filterHourlyTicks(candidates, yMax, plotH);
+	return { yMax, ticks };
 }

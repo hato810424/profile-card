@@ -169,7 +169,7 @@ export function renderProfileCard(data: CardData): string {
 		});
 
 	const hPeak = Math.max(0, ...data.hourly);
-	const { yMax: h_max, ticks: h_y_ticks } = hourlyYAxis(Math.max(hPeak, 1));
+	const { yMax: h_max, ticks: h_y_ticks } = hourlyYAxis(Math.max(hPeak, 1), plot_h);
 	const h_bars_x = h_plot_x + h_y_label_w;
 	const h_bars_w = h_plot_w - h_y_label_w;
 	const nbar = 24;

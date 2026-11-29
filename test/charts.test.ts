@@ -1,9 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { hourlyYAxis, hourlyYMaxFromPeak } from '../src/card/charts.ts';
+import {
+	HOURLY_CHART_PLOT_H,
+	hourlyYAxis,
+	hourlyYMaxFromPeak,
+	minHourlyTickPixelGap,
+} from '../src/card/charts.ts';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { renderProfileCard } from '../src/card/render.ts';
 import type { CardData } from '../src/card/types.ts';
+
+const MIN_GAP = 24;
 
 describe('hourlyYAxis', () => {
 	it('sets ymax to next x10 above peak, +10 headroom when peak is on x10', () => {
@@ -12,14 +19,22 @@ describe('hourlyYAxis', () => {
 		expect(hourlyYMaxFromPeak(40)).toBe(50);
 	});
 
-	it('uses 3–4 ticks including 0 and max (e.g. 0/50/100/110 for peak ~104)', () => {
+	it('drops intermediates too close to max (104 -> 0/50/110)', () => {
 		const { yMax, ticks } = hourlyYAxis(104);
 		expect(yMax).toBe(110);
-		expect(ticks).toEqual([0, 50, 100, 110]);
-		expect(ticks[0]).toBe(0);
-		expect(ticks[ticks.length - 1]).toBe(yMax);
-		expect(ticks.length).toBeGreaterThanOrEqual(3);
-		expect(ticks.length).toBeLessThanOrEqual(4);
+		expect(ticks).toEqual([0, 50, 110]);
+	});
+
+	it('keeps no pair of tick labels closer than 24px on the plot', () => {
+		const peaks = [8, 32, 104, 100, 67];
+		for (const peak of peaks) {
+			const { yMax, ticks } = hourlyYAxis(peak);
+			expect(ticks[0]).toBe(0);
+			expect(ticks[ticks.length - 1]).toBe(yMax);
+			expect(minHourlyTickPixelGap(ticks, yMax, HOURLY_CHART_PLOT_H)).toBeGreaterThanOrEqual(
+				MIN_GAP - 0.01,
+			);
+		}
 	});
 
 	it('renders hourly Y tick labels and grid lines in SVG', () => {
