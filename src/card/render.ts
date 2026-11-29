@@ -61,11 +61,12 @@ function buildMetaLine(data: CardData): string {
 		{ text: String(data.ownedRepos), class: 'meta-em' },
 		{ text: ' repos · Joined ' },
 		{ text: String(data.joinedYear), class: 'meta-em' },
-		{ text: ` · ${data.joinedAgo}` },
+		{
+			text: data.location
+				? ` · ${data.joinedAgo} · ${data.location}`
+				: ` · ${data.joinedAgo}`,
+		},
 	];
-	if (data.location) {
-		parts.push({ text: ` · ${data.location}` });
-	}
 	return flowTspans(parts);
 }
 
@@ -92,8 +93,8 @@ function langLegend(languages: LanguageSlice[]): string {
 			`    <rect x="${lx.toFixed(1)}" y="${legend_y - 8}" width="${LEGEND_SWATCH}" height="${LEGEND_SWATCH}" rx="1.5" fill="${escapeXml(lang.color)}"/>`,
 			`    <text x="${tx}" y="${legend_y - 1}" class="legend">` +
 				flowTspans([
-					{ text: lang.name, class: 'legend-name' },
-					{ text: ` ${lang.pct}`, class: 'legend-pct' },
+					{ text: `${lang.name} `, class: 'legend-name' },
+					{ text: lang.pct, class: 'legend-pct' },
 				]) +
 				'</text>',
 		);
@@ -116,8 +117,8 @@ function activityRows(data: CardData): string {
 		const detail = activityDetailText(item);
 		const when = escapeXml(item.when);
 		const titleTspans = flowTspans([
-			{ text: repo, class: repoClass },
-			{ text: ` · ${detail}` },
+			{ text: `${repo} · `, class: repoClass },
+			{ text: detail },
 		]);
 		rows.push(
 			`    <g transform="translate(${content_l},${icon_y.toFixed(1)})">`,

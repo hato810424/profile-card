@@ -29,14 +29,14 @@ describe('SVG flowing inline tspans (no width estimation)', () => {
 	it('legend uses fixed columns and flowing name + pct', () => {
 		expect(svg).toMatch(/<text x="46" y="313" class="legend">/);
 		expect(svg).toContain(
-			'<tspan class="legend-name">TypeScript</tspan><tspan class="legend-pct"> 72.9%</tspan>',
+			'<tspan class="legend-name">TypeScript </tspan><tspan class="legend-pct">72.9%</tspan>',
 		);
 		expect(svg).not.toMatch(/class="legend"[^>]*>[\s\S]*<tspan[^>]*\sdx=/);
 	});
 
 	it('activity title is one flowing text per row', () => {
 		expect(svg).toContain(
-			'<tspan class="act-repo">quickmail</tspan><tspan> · 3 commits · Merge origin/main for deploy sync.</tspan>',
+			'<tspan class="act-repo">quickmail · </tspan><tspan>3 commits · Merge origin/main for deploy sync.</tspan>',
 		);
 		const actTitles = [...svg.matchAll(/class="act-title[^"]*">([\s\S]*?)<\/text>/g)].map((m) => m[1]);
 		for (const run of actTitles) {

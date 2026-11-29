@@ -48,7 +48,7 @@
 
   <g id="header">
     <text x="32" y="44" class="name"><tspan>hato810424</tspan><tspan class="name-aka"> (hato)</tspan></text>
-    <text x="32" y="66" class="meta"><tspan class="meta-em">4.51k</tspan><tspan> total contributions · </tspan><tspan class="meta-em">22</tspan><tspan> repos · Joined </tspan><tspan class="meta-em">2020</tspan><tspan> · 6 years</tspan><tspan> · Aizu-Wakamatsu, Japan</tspan></text>
+    <text x="32" y="66" class="meta"><tspan class="meta-em">4.51k</tspan><tspan> total contributions · </tspan><tspan class="meta-em">22</tspan><tspan> repos · Joined </tspan><tspan class="meta-em">2020</tspan><tspan> · 6 years · Aizu-Wakamatsu, Japan</tspan></text>
   </g>
 
   <g id="monthly">
@@ -118,15 +118,15 @@
     <rect x="812.14" y="290" width="3.86" height="8" fill="#3572A5"/>
     </g>
     <rect x="32.0" y="306" width="8" height="8" rx="1.5" fill="#3178c6"/>
-    <text x="46" y="313" class="legend"><tspan class="legend-name">TypeScript</tspan><tspan class="legend-pct"> 72.9%</tspan></text>
+    <text x="46" y="313" class="legend"><tspan class="legend-name">TypeScript </tspan><tspan class="legend-pct">72.9%</tspan></text>
     <rect x="159.0" y="306" width="8" height="8" rx="1.5" fill="#ff5a03"/>
-    <text x="173" y="313" class="legend"><tspan class="legend-name">Astro</tspan><tspan class="legend-pct"> 18.2%</tspan></text>
+    <text x="173" y="313" class="legend"><tspan class="legend-name">Astro </tspan><tspan class="legend-pct">18.2%</tspan></text>
     <rect x="256.0" y="306" width="8" height="8" rx="1.5" fill="#f1e05a"/>
-    <text x="270" y="313" class="legend"><tspan class="legend-name">JavaScript</tspan><tspan class="legend-pct"> 7.4%</tspan></text>
+    <text x="270" y="313" class="legend"><tspan class="legend-name">JavaScript </tspan><tspan class="legend-pct">7.4%</tspan></text>
     <rect x="377.0" y="306" width="8" height="8" rx="1.5" fill="#f34b7d"/>
-    <text x="391" y="313" class="legend"><tspan class="legend-name">C++</tspan><tspan class="legend-pct"> 1.0%</tspan></text>
+    <text x="391" y="313" class="legend"><tspan class="legend-name">C++ </tspan><tspan class="legend-pct">1.0%</tspan></text>
     <rect x="460.0" y="306" width="8" height="8" rx="1.5" fill="#3572A5"/>
-    <text x="474" y="313" class="legend"><tspan class="legend-name">Python</tspan><tspan class="legend-pct"> 0.5%</tspan></text>
+    <text x="474" y="313" class="legend"><tspan class="legend-name">Python </tspan><tspan class="legend-pct">0.5%</tspan></text>
   </g>
 
   <line x1="32" x2="816" y1="332" y2="332" class="divider"/>
@@ -136,27 +136,27 @@
     <g transform="translate(32,358.5)">
       <path class="icon icon-private" d="M6 1.3v2.9M6 7.8v2.9"/>      <circle class="icon icon-private" cx="6" cy="6" r="1.9" fill="none"/>
     </g>
-    <text x="52" y="368" class="act-title act-title-private"><tspan class="act-repo act-repo-private">private repo</tspan><tspan> · Committed to a private repository</tspan></text>
+    <text x="52" y="368" class="act-title act-title-private"><tspan class="act-repo act-repo-private">private repo · </tspan><tspan>Committed to a private repository</tspan></text>
     <text x="816" y="368" class="act-time act-time-private" text-anchor="end">2 days ago</text>
     <g transform="translate(32,380.5)">
       <circle class="icon icon-private" cx="3.2" cy="3" r="1.45" fill="none"/>      <circle class="icon icon-private" cx="8.8" cy="3" r="1.45" fill="none"/>      <path class="icon icon-private" d="M3.2 4.45v2.2M3.2 6.65h5.6M8.8 4.45v1.2"/>
     </g>
-    <text x="52" y="390" class="act-title act-title-private"><tspan class="act-repo act-repo-private">private repo</tspan><tspan> · Opened a pull request in a private repository</tspan></text>
+    <text x="52" y="390" class="act-title act-title-private"><tspan class="act-repo act-repo-private">private repo · </tspan><tspan>Opened a pull request in a private repository</tspan></text>
     <text x="816" y="390" class="act-time act-time-private" text-anchor="end">3 days ago</text>
     <g transform="translate(32,402.5)">
       <path class="icon" d="M6 1.3v2.9M6 7.8v2.9"/>      <circle class="icon" cx="6" cy="6" r="1.9" fill="none"/>
     </g>
-    <text x="52" y="412" class="act-title"><tspan class="act-repo">quickmail</tspan><tspan> · 3 commits · Merge origin/main for deploy sync.</tspan></text>
+    <text x="52" y="412" class="act-title"><tspan class="act-repo">quickmail · </tspan><tspan>3 commits · Merge origin/main for deploy sync.</tspan></text>
     <text x="816" y="412" class="act-time" text-anchor="end">1 week ago</text>
     <g transform="translate(32,424.5)">
       <path class="icon" d="M6 1.3v2.9M6 7.8v2.9"/>      <circle class="icon" cx="6" cy="6" r="1.9" fill="none"/>
     </g>
-    <text x="52" y="434" class="act-title"><tspan class="act-repo">partykit-video-sync</tspan><tspan> · Initial commit of the PartyKit video sync app.</tspan></text>
+    <text x="52" y="434" class="act-title"><tspan class="act-repo">partykit-video-sync · </tspan><tspan>Initial commit of the PartyKit video sync app.</tspan></text>
     <text x="816" y="434" class="act-time" text-anchor="end">3 weeks ago</text>
     <g transform="translate(32,446.5)">
       <path class="icon" d="M6 1.3v2.9M6 7.8v2.9"/>      <circle class="icon" cx="6" cy="6" r="1.9" fill="none"/>
     </g>
-    <text x="52" y="456" class="act-title"><tspan class="act-repo">whoami</tspan><tspan> · chore: 自動デプロイ廃止</tspan></text>
+    <text x="52" y="456" class="act-title"><tspan class="act-repo">whoami · </tspan><tspan>chore: 自動デプロイ廃止</tspan></text>
     <text x="816" y="456" class="act-time" text-anchor="end">1 month ago</text>
   </g>
 </svg>
