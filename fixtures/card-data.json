@@ -1,0 +1,78 @@
+{
+  "login": "hato810424",
+  "displayName": "hato",
+  "totalContributionsLabel": "4.51k",
+  "ownedRepos": 22,
+  "joinedYear": 2020,
+  "joinedAgo": "6 years",
+  "location": "Aizu-Wakamatsu, Japan",
+  "contributionsLastYear": 1460,
+  "monthly": [
+    { "label": "25/11", "count": 0 },
+    { "label": "25/12", "count": 21 },
+    { "label": "26/01", "count": 173 },
+    { "label": "26/02", "count": 210 },
+    { "label": "26/03", "count": 74 },
+    { "label": "26/04", "count": 178 },
+    { "label": "26/05", "count": 31 },
+    { "label": "26/06", "count": 74 },
+    { "label": "26/07", "count": 182 },
+    { "label": "26/08", "count": 68 },
+    { "label": "26/09", "count": 63 },
+    { "label": "26/10", "count": 120 },
+    { "label": "26/11", "count": 266 }
+  ],
+  "hourly": [
+    32, 19, 11, 2, 3, 0, 0, 1, 0, 2, 2, 4, 0, 14, 14, 2, 2, 10, 2, 9, 3, 15, 18, 32
+  ],
+  "utcOffset": 9,
+  "languages": [
+    { "name": "TypeScript", "count": 148, "pct": "72.9%", "color": "#3178c6" },
+    { "name": "Astro", "count": 37, "pct": "18.2%", "color": "#ff5a03" },
+    { "name": "JavaScript", "count": 15, "pct": "7.4%", "color": "#f1e05a" },
+    { "name": "C++", "count": 2, "pct": "1.0%", "color": "#f34b7d" },
+    { "name": "Python", "count": 1, "pct": "0.5%", "color": "#3572A5" }
+  ],
+  "recentActivity": [
+    {
+      "kind": "commit",
+      "repo": "quickmail",
+      "title": "Merge origin/main for deploy sync.",
+      "when": "1 month ago",
+      "isPrivate": false,
+      "occurredAt": "2025-10-01T00:00:00Z"
+    },
+    {
+      "kind": "commit",
+      "repo": "whoami",
+      "title": "chore: 自動デプロイ廃止",
+      "when": "1 month ago",
+      "isPrivate": false,
+      "occurredAt": "2025-10-02T00:00:00Z"
+    },
+    {
+      "kind": "commit",
+      "repo": "partykit-video-sync",
+      "title": "Initial commit of the PartyKit video sync app.",
+      "when": "2 months ago",
+      "isPrivate": false,
+      "occurredAt": "2025-09-01T00:00:00Z"
+    },
+    {
+      "kind": "commit",
+      "repo": "uiapduino-ch32v003-solo",
+      "title": "init",
+      "when": "3 months ago",
+      "isPrivate": false,
+      "occurredAt": "2025-08-01T00:00:00Z"
+    },
+    {
+      "kind": "commit",
+      "repo": "Vanguard",
+      "title": "feat: Dockerイメージの軽量化",
+      "when": "4 months ago",
+      "isPrivate": false,
+      "occurredAt": "2025-07-01T00:00:00Z"
+    }
+  ]
+}

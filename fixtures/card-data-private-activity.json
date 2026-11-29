@@ -1,0 +1,34 @@
+{
+  "login": "hato810424",
+  "displayName": "hato",
+  "totalContributionsLabel": "100",
+  "ownedRepos": 3,
+  "joinedYear": 2020,
+  "joinedAgo": "6 years",
+  "location": null,
+  "contributionsLastYear": 50,
+  "monthly": [{ "label": "26/01", "count": 50 }],
+  "hourly": [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  "utcOffset": 9,
+  "languages": [
+    { "name": "TypeScript", "count": 10, "pct": "100.0%", "color": "#3178c6" }
+  ],
+  "recentActivity": [
+    {
+      "kind": "commit",
+      "repo": "secret-internal-tool",
+      "title": "fix: leaked password in commit",
+      "when": "1 day ago",
+      "isPrivate": true,
+      "occurredAt": "2025-11-28T00:00:00Z"
+    },
+    {
+      "kind": "pull_request",
+      "repo": "super-secret",
+      "title": "Add unreleased API keys",
+      "when": "2 days ago",
+      "isPrivate": true,
+      "occurredAt": "2025-11-27T00:00:00Z"
+    }
+  ]
+}
