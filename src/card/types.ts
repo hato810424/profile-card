@@ -21,6 +21,8 @@ export interface ActivityItem {
 	occurredAt: string;
 	/** Number of commits represented when kind is commit (after grouping). */
 	commitCount?: number;
+	/** Number of pull requests represented when kind is pull_request (after grouping). */
+	pullRequestCount?: number;
 }
 
 export interface CardData {
