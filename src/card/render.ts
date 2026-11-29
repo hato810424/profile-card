@@ -1,4 +1,4 @@
-import { monotoneCubicPath } from './charts.ts';
+import { hourlyYAxis, monotoneCubicPath } from './charts.ts';
 import { activityDetailText, activityRepoLabel } from './activity.ts';
 import { escapeXml } from './escape.ts';
 import { formatLocaleInt } from './format.ts';
@@ -42,6 +42,8 @@ const m_plot_x = left_x + y_label_w;
 const m_plot_w = left_x + left_w - m_plot_x;
 const h_plot_x = right_x;
 const h_plot_w = right_w;
+/** Y-axis tick labels for the hourly chart (inside the right column). */
+const h_y_label_w = 26;
 
 const lang_title_y = 276;
 const bar_y = 290;
@@ -166,27 +168,39 @@ export function renderProfileCard(data: CardData): string {
 			return `    <text x="${xs[i].toFixed(1)}" y="${xlab_y}" class="tick" text-anchor="middle">${escapeXml(lab)}</text>`;
 		});
 
-	const h_max = Math.max(1, ...data.hourly, 35);
+	const hPeak = Math.max(0, ...data.hourly);
+	const { yMax: h_max, ticks: h_y_ticks } = hourlyYAxis(Math.max(hPeak, 35));
+	const h_bars_x = h_plot_x + h_y_label_w;
+	const h_bars_w = h_plot_w - h_y_label_w;
 	const nbar = 24;
-	const slot = h_plot_w / nbar;
+	const slot = h_bars_w / nbar;
 	const bar_gap = 2.2;
 	const bar_w = slot - bar_gap;
 	const hMaxVal = Math.max(...data.hourly);
 	const bars = data.hourly.map((v, i) => {
 		let bh = (v / h_max) * plot_h;
 		let y = plot_bottom - bh;
-		let opacity = v === hMaxVal ? 0.95 : 0.8;
+		let opacity = v === hMaxVal && v > 0 ? 0.95 : 0.8;
 		if (v === 0) {
 			bh = 1;
 			y = plot_bottom - 1;
 			opacity = 0.25;
 		}
-		const x = h_plot_x + i * slot + bar_gap / 2;
+		const x = h_bars_x + i * slot + bar_gap / 2;
 		return `    <rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${bar_w.toFixed(2)}" height="${bh.toFixed(2)}" rx="1.2" fill="${ACCENT}" fill-opacity="${opacity}"/>`;
 	});
 
+	const h_grid = h_y_ticks.map((t) => {
+		const yy = plot_bottom - (t / h_max) * plot_h;
+		return `    <line x1="${h_bars_x.toFixed(1)}" x2="${(h_bars_x + h_bars_w).toFixed(1)}" y1="${yy.toFixed(1)}" y2="${yy.toFixed(1)}" class="grid"/>`;
+	});
+	const h_y_labs = h_y_ticks.map((t) => {
+		const yy = plot_bottom - (t / h_max) * plot_h;
+		return `    <text x="${(h_bars_x - 8).toFixed(1)}" y="${(yy + 3.5).toFixed(1)}" class="tick" text-anchor="end">${t}</text>`;
+	});
+
 	const h_x_labs = [0, 6, 12, 18, 23].map((i) => {
-		const cx = h_plot_x + i * slot + slot / 2;
+		const cx = h_bars_x + i * slot + slot / 2;
 		return `    <text x="${cx.toFixed(1)}" y="${xlab_y}" class="tick" text-anchor="middle">${i}</text>`;
 	});
 
@@ -274,7 +288,8 @@ ${x_labs.join('\n')}
   <g id="hourly">
     <text x="${right_x}" y="${section_y}" class="section">Commits by hour</text>
     <text x="${right_x + right_w}" y="${section_y}" class="section-val" text-anchor="end">${escapeXml(utcLabel(data.utcOffset))}</text>
-    <line x1="${h_plot_x.toFixed(1)}" x2="${(h_plot_x + h_plot_w).toFixed(1)}" y1="${plot_bottom}" y2="${plot_bottom}" class="grid"/>
+${h_grid.join('\n')}
+${h_y_labs.join('\n')}
 ${bars.join('\n')}
 ${h_x_labs.join('\n')}
   </g>

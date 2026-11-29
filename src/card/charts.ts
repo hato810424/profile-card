@@ -74,3 +74,26 @@ export function bucketHourLocal(utcHour: number, utcOffset: number): number {
 	if (after > 23) return after - 24;
 	return after;
 }
+
+const HOURLY_TICK_STEPS = [5, 10, 25, 50, 100, 200, 500] as const;
+
+function hourlyTickStep(peak: number): number {
+	let chosen: (typeof HOURLY_TICK_STEPS)[number] = HOURLY_TICK_STEPS[0];
+	for (const step of HOURLY_TICK_STEPS) {
+		const intervals = Math.ceil(peak / step);
+		if (intervals < 3 || intervals > 6) continue;
+		chosen = step;
+	}
+	return chosen;
+}
+
+/** Nice Y-axis ceiling and tick marks for the hourly bar chart (e.g. 0/50/100/150). */
+export function hourlyYAxis(peak: number): { yMax: number; ticks: number[] } {
+	const dataPeak = Math.max(peak, 1);
+	const step = hourlyTickStep(dataPeak);
+	const intervals = Math.max(3, Math.ceil(dataPeak / step));
+	const yMax = step * intervals;
+	const ticks: number[] = [];
+	for (let t = 0; t <= yMax; t += step) ticks.push(t);
+	return { yMax, ticks };
+}
