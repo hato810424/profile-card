@@ -1,0 +1,142 @@
+import { describe, expect, it } from 'vitest';
+import {
+	activityDetailText,
+	groupConsecutiveCommits,
+	maskAndGroupActivity,
+	sortActivityNewestFirst,
+} from '../src/card/activity.ts';
+import { PRIVATE_COMMIT_LABEL, PRIVATE_REPO_LABEL } from '../src/card/private.ts';
+import type { ActivityItem } from '../src/card/types.ts';
+import { renderProfileCard } from '../src/card/render.ts';
+
+function commit(
+	repo: string,
+	title: string,
+	occurredAt: string,
+	isPrivate = false,
+): ActivityItem {
+	return {
+		kind: 'commit',
+		repo,
+		title,
+		when: 'recent',
+		isPrivate,
+		occurredAt,
+	};
+}
+
+function pr(repo: string, title: string, occurredAt: string, isPrivate = false): ActivityItem {
+	return {
+		kind: 'pull_request',
+		repo,
+		title,
+		when: 'recent',
+		isPrivate,
+		occurredAt,
+	};
+}
+
+describe('groupConsecutiveCommits', () => {
+	it('merges consecutive commits to the same public repo', () => {
+		const items = [
+			commit('quickmail', 'latest message', '2025-11-01'),
+			commit('quickmail', 'older', '2025-10-31'),
+			commit('quickmail', 'oldest', '2025-10-30'),
+			commit('whoami', 'other', '2025-10-29'),
+		];
+		const grouped = groupConsecutiveCommits(items);
+		expect(grouped).toHaveLength(2);
+		expect(grouped[0].repo).toBe('quickmail');
+		expect(grouped[0].commitCount).toBe(3);
+		expect(grouped[0].title).toBe('latest message');
+		expect(grouped[0].occurredAt).toBe('2025-11-01');
+		expect(grouped[1].repo).toBe('whoami');
+		expect(grouped[1].commitCount).toBe(1);
+	});
+
+	it('does not merge commits separated by a pull request', () => {
+		const items = [
+			commit('quickmail', 'a', '3'),
+			pr('quickmail', 'PR title', '2'),
+			commit('quickmail', 'b', '1'),
+		];
+		const grouped = groupConsecutiveCommits(items);
+		expect(grouped).toHaveLength(3);
+		expect(grouped[0].commitCount).toBe(1);
+		expect(grouped[2].commitCount).toBe(1);
+	});
+
+	it('does not merge commits when privacy differs', () => {
+		const items = [
+			commit('acme', 'x', '2', true),
+			commit('acme', 'y', '1', false),
+		];
+		const grouped = groupConsecutiveCommits(items);
+		expect(grouped).toHaveLength(2);
+		expect(grouped[0].commitCount).toBe(1);
+		expect(grouped[1].commitCount).toBe(1);
+	});
+
+	it('sorts by occurredAt before grouping', () => {
+		const items = [
+			commit('old', 'a', '2020-01-01T00:00:00Z'),
+			commit('new', 'b', '2025-01-01T00:00:00Z'),
+		];
+		const sorted = sortActivityNewestFirst(items);
+		expect(sorted[0].repo).toBe('new');
+		const grouped = maskAndGroupActivity(items);
+		expect(grouped[0].repo).toBe('new');
+	});
+
+	it('returns at most five rows after grouping', () => {
+		const items = Array.from({ length: 8 }, (_, i) =>
+			commit(`repo-${i}`, `msg-${i}`, String(i)),
+		);
+		const grouped = groupConsecutiveCommits(items);
+		expect(grouped).toHaveLength(5);
+	});
+
+	it('formats public multi-commit detail', () => {
+		const item: ActivityItem = {
+			...commit('quickmail', 'Merge origin/main', '1'),
+			commitCount: 3,
+		};
+		expect(activityDetailText(item)).toBe('3 commits · Merge origin/main');
+	});
+
+	it('formats private grouped rows without leaking titles', () => {
+		const raw = [
+			commit('secret', 'leaked', '3', true),
+			commit('secret', 'also leaked', '2', true),
+		];
+		const masked = maskAndGroupActivity(raw);
+		expect(masked).toHaveLength(1);
+		expect(masked[0].repo).toBe(PRIVATE_REPO_LABEL);
+		expect(activityDetailText(masked[0])).toBe('2 commits to a private repository');
+		expect(masked[0].title).not.toContain('leaked');
+
+		const svg = renderProfileCard({
+			login: 'user',
+			displayName: null,
+			totalContributionsLabel: '1',
+			ownedRepos: 1,
+			joinedYear: 2020,
+			joinedAgo: '1 year',
+			location: null,
+			contributionsLastYear: 1,
+			monthly: [{ label: '26/01', count: 1 }],
+			hourly: new Array(24).fill(0),
+			utcOffset: 9,
+			languages: [],
+			recentActivity: masked,
+		});
+		expect(svg).toContain('act-title-private');
+		expect(svg).toContain('2 commits to a private repository');
+		expect(svg).not.toContain('leaked');
+	});
+
+	it('keeps single private commit label', () => {
+		const [masked] = maskAndGroupActivity([commit('secret', 'x', '1', true)]);
+		expect(activityDetailText(masked)).toBe(PRIVATE_COMMIT_LABEL);
+	});
+});

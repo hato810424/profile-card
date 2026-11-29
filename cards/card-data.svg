@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="848" height="480" viewBox="0 0 848 480" role="img" aria-labelledby="title desc">
+  <title id="title">hato810424 (hato) — GitHub profile summary</title>
+  <desc id="desc">4.51k total contributions, 22 repos, joined 2020. 1460 contributions in the last year. Top languages by commit: TypeScript, Astro, JavaScript, C++, Python.</desc>
+
+  <style>
+    :root { color-scheme: dark; }
+    text {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif;
+      fill: #e6edf3;
+      -webkit-font-smoothing: antialiased;
+    }
+    .name { font-size: 20px; font-weight: 600; letter-spacing: -0.02em; }
+    .name-aka { font-weight: 400; fill: #8b949e; }
+    .meta { font-size: 12px; fill: #8b949e; }
+    .meta-em { fill: #c9d1d9; }
+    .dot { fill: #484f58; font-size: 12px; }
+    .section { font-size: 11px; font-weight: 500; fill: #8b949e; letter-spacing: 0.01em; }
+    .section-val { font-size: 11px; font-weight: 500; fill: #c9d1d9; }
+    .tick { font-size: 10px; fill: #8b949e; }
+    .legend { font-size: 11px; }
+    .legend-name { fill: #c9d1d9; }
+    .legend-pct { fill: #8b949e; }
+    .act-repo { font-size: 12px; font-weight: 500; fill: #c9d1d9; }
+    .act-title { font-size: 12px; fill: #8b949e; }
+    .act-time { font-size: 11px; fill: #8b949e; }
+    .act-repo-private { fill: #6e7681; }
+    .act-title-private { fill: #6e7681; }
+    .act-time-private { fill: #6e7681; }
+    .icon-private { stroke: #6e7681; }
+    .grid { stroke: #21262d; stroke-width: 1; fill: none; shape-rendering: crispEdges; }
+    .divider { stroke: #21262d; stroke-width: 1; fill: none; shape-rendering: crispEdges; }
+    .area { fill: #58a6ff; fill-opacity: 0.18; }
+    .line { fill: none; stroke: #58a6ff; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+    .icon { fill: none; stroke: #8b949e; stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
+  </style>
+
+  <defs>
+    <clipPath id="card-clip">
+      <rect x="0.5" y="0.5" width="847" height="479" rx="12" ry="12"/>
+    </clipPath>
+    <clipPath id="lang-bar">
+      <rect x="32" y="290" width="784" height="8" rx="4" ry="4"/>
+    </clipPath>
+  </defs>
+
+  <rect x="0.5" y="0.5" width="847" height="479" rx="12" ry="12" fill="#0d1117" stroke="#30363d" stroke-width="1"/>
+
+  <g id="header">
+    <text xml:space="preserve" x="32" y="44" class="name"><tspan>hato810424&#160;</tspan><tspan class="name-aka">(hato)</tspan></text>
+    <text xml:space="preserve" x="32" y="66" class="meta"><tspan class="meta-em">4.51k&#160;</tspan><tspan>total contributions&#160;·&#160;</tspan><tspan class="meta-em">22&#160;</tspan><tspan>repos&#160;·&#160;Joined&#160;</tspan><tspan class="meta-em">2020&#160;</tspan><tspan>· 6 years&#160;·&#160;Aizu-Wakamatsu, Japan</tspan></text>
+  </g>
+
+  <g id="monthly">
+    <text x="32" y="96" class="section">Contributions last year</text>
+    <text x="532" y="96" class="section-val" text-anchor="end">1,460</text>
+    <line x1="58.0" x2="532.0" y1="226.0" y2="226.0" class="grid"/>
+    <line x1="58.0" x2="532.0" y1="188.7" y2="188.7" class="grid"/>
+    <line x1="58.0" x2="532.0" y1="151.3" y2="151.3" class="grid"/>
+    <line x1="58.0" x2="532.0" y1="114.0" y2="114.0" class="grid"/>
+    <text x="50.0" y="229.5" class="tick" text-anchor="end">0</text>
+    <text x="50.0" y="192.2" class="tick" text-anchor="end">100</text>
+    <text x="50.0" y="154.8" class="tick" text-anchor="end">200</text>
+    <text x="50.0" y="117.5" class="tick" text-anchor="end">300</text>
+    <path d="M58.00,226.00 C71.17,224.15 84.33,225.78 97.50,218.16 C110.67,210.54 123.83,173.17 137.00,161.41 C150.17,149.65 163.33,147.60 176.50,147.60 C189.67,147.60 202.83,198.37 216.00,198.37 C229.17,198.37 242.33,159.55 255.50,159.55 C268.67,159.55 281.83,214.43 295.00,214.43 C308.17,214.43 321.33,207.77 334.50,198.37 C347.67,188.98 360.83,158.05 374.00,158.05 C387.17,158.05 400.33,198.75 413.50,200.61 C426.67,202.48 439.83,202.48 453.00,202.48 C466.17,202.48 479.33,193.83 492.50,181.20 C505.67,168.57 518.83,144.86 532.00,126.69 L532.00,226.00 L58.00,226.00 Z" class="area"/>
+    <path d="M58.00,226.00 C71.17,224.15 84.33,225.78 97.50,218.16 C110.67,210.54 123.83,173.17 137.00,161.41 C150.17,149.65 163.33,147.60 176.50,147.60 C189.67,147.60 202.83,198.37 216.00,198.37 C229.17,198.37 242.33,159.55 255.50,159.55 C268.67,159.55 281.83,214.43 295.00,214.43 C308.17,214.43 321.33,207.77 334.50,198.37 C347.67,188.98 360.83,158.05 374.00,158.05 C387.17,158.05 400.33,198.75 413.50,200.61 C426.67,202.48 439.83,202.48 453.00,202.48 C466.17,202.48 479.33,193.83 492.50,181.20 C505.67,168.57 518.83,144.86 532.00,126.69" class="line"/>
+    <text x="58.0" y="244" class="tick" text-anchor="middle">25/11</text>
+    <text x="137.0" y="244" class="tick" text-anchor="middle">26/01</text>
+    <text x="216.0" y="244" class="tick" text-anchor="middle">26/03</text>
+    <text x="295.0" y="244" class="tick" text-anchor="middle">26/05</text>
+    <text x="374.0" y="244" class="tick" text-anchor="middle">26/07</text>
+    <text x="453.0" y="244" class="tick" text-anchor="middle">26/09</text>
+    <text x="532.0" y="244" class="tick" text-anchor="middle">26/11</text>
+  </g>
+
+  <g id="hourly">
+    <text x="568" y="96" class="section">Commits by hour</text>
+    <text x="816" y="96" class="section-val" text-anchor="end">UTC+9</text>
+    <line x1="568.0" x2="816.0" y1="226" y2="226" class="grid"/>
+    <rect x="569.10" y="123.60" width="8.13" height="102.40" rx="1.2" fill="#58a6ff" fill-opacity="0.95"/>
+    <rect x="579.43" y="165.20" width="8.13" height="60.80" rx="1.2" fill="#58a6ff" fill-opacity="0.8"/>
+    <rect x="589.77" y="190.80" width="8.13" height="35.20" rx="1.2" fill="#58a6ff" fill-opacity="0.8"/>
+    <rect x="600.10" y="219.60" width="8.13" height="6.40" rx="1.2" fill="#58a6ff" fill-opacity="0.8"/>
+    <rect x="610.43" y="216.40" width="8.13" height="9.60" rx="1.2" fill="#58a6ff" fill-opacity="0.8"/>
+    <rect x="620.77" y="225.00" width="8.13" height="1.00" rx="1.2" fill="#58a6ff" fill-opacity="0.25"/>
+    <rect x="631.10" y="225.00" width="8.13" height="1.00" rx="1.2" fill="#58a6ff" fill-opacity="0.25"/>
+    <rect x="641.43" y="222.80" width="8.13" height="3.20" rx="1.2" fill="#58a6ff" fill-opacity="0.8"/>
+    <rect x="651.77" y="225.00" width="8.13" height="1.00" rx="1.2" fill="#58a6ff" fill-opacity="0.25"/>
+    <rect x="662.10" y="219.60" width="8.13" height="6.40" rx="1.2" fill="#58a6ff" fill-opacity="0.8"/>
+    <rect x="672.43" y="219.60" width="8.13" height="6.40" rx="1.2" fill="#58a6ff" fill-opacity="0.8"/>
+    <rect x="682.77" y="213.20" width="8.13" height="12.80" rx="1.2" fill="#58a6ff" fill-opacity="0.8"/>
+    <rect x="693.10" y="225.00" width="8.13" height="1.00" rx="1.2" fill="#58a6ff" fill-opacity="0.25"/>
+    <rect x="703.43" y="181.20" width="8.13" height="44.80" rx="1.2" fill="#58a6ff" fill-opacity="0.8"/>
+    <rect x="713.77" y="181.20" width="8.13" height="44.80" rx="1.2" fill="#58a6ff" fill-opacity="0.8"/>
+    <rect x="724.10" y="219.60" width="8.13" height="6.40" rx="1.2" fill="#58a6ff" fill-opacity="0.8"/>
+    <rect x="734.43" y="219.60" width="8.13" height="6.40" rx="1.2" fill="#58a6ff" fill-opacity="0.8"/>
+    <rect x="744.77" y="194.00" width="8.13" height="32.00" rx="1.2" fill="#58a6ff" fill-opacity="0.8"/>
+    <rect x="755.10" y="219.60" width="8.13" height="6.40" rx="1.2" fill="#58a6ff" fill-opacity="0.8"/>
+    <rect x="765.43" y="197.20" width="8.13" height="28.80" rx="1.2" fill="#58a6ff" fill-opacity="0.8"/>
+    <rect x="775.77" y="216.40" width="8.13" height="9.60" rx="1.2" fill="#58a6ff" fill-opacity="0.8"/>
+    <rect x="786.10" y="178.00" width="8.13" height="48.00" rx="1.2" fill="#58a6ff" fill-opacity="0.8"/>
+    <rect x="796.43" y="168.40" width="8.13" height="57.60" rx="1.2" fill="#58a6ff" fill-opacity="0.8"/>
+    <rect x="806.77" y="123.60" width="8.13" height="102.40" rx="1.2" fill="#58a6ff" fill-opacity="0.95"/>
+    <text x="573.2" y="244" class="tick" text-anchor="middle">0</text>
+    <text x="635.2" y="244" class="tick" text-anchor="middle">6</text>
+    <text x="697.2" y="244" class="tick" text-anchor="middle">12</text>
+    <text x="759.2" y="244" class="tick" text-anchor="middle">18</text>
+    <text x="810.8" y="244" class="tick" text-anchor="middle">23</text>
+  </g>
+
+  <g id="languages">
+    <text x="32" y="276" class="section">Top languages by commit</text>
+    <g clip-path="url(#lang-bar)">
+    <rect x="32.00" y="290" width="571.59" height="8" fill="#3178c6"/>
+    <rect x="603.59" y="290" width="142.90" height="8" fill="#ff5a03"/>
+    <rect x="746.48" y="290" width="57.93" height="8" fill="#f1e05a"/>
+    <rect x="804.41" y="290" width="7.72" height="8" fill="#f34b7d"/>
+    <rect x="812.14" y="290" width="3.86" height="8" fill="#3572A5"/>
+    </g>
+    <rect x="32.0" y="306" width="8" height="8" rx="1.5" fill="#3178c6"/>
+    <text xml:space="preserve" x="46" y="313" class="legend"><tspan class="legend-name">TypeScript&#160;</tspan><tspan class="legend-pct">72.9%</tspan></text>
+    <rect x="159.0" y="306" width="8" height="8" rx="1.5" fill="#ff5a03"/>
+    <text xml:space="preserve" x="173" y="313" class="legend"><tspan class="legend-name">Astro&#160;</tspan><tspan class="legend-pct">18.2%</tspan></text>
+    <rect x="256.0" y="306" width="8" height="8" rx="1.5" fill="#f1e05a"/>
+    <text xml:space="preserve" x="270" y="313" class="legend"><tspan class="legend-name">JavaScript&#160;</tspan><tspan class="legend-pct">7.4%</tspan></text>
+    <rect x="377.0" y="306" width="8" height="8" rx="1.5" fill="#f34b7d"/>
+    <text xml:space="preserve" x="391" y="313" class="legend"><tspan class="legend-name">C++&#160;</tspan><tspan class="legend-pct">1.0%</tspan></text>
+    <rect x="460.0" y="306" width="8" height="8" rx="1.5" fill="#3572A5"/>
+    <text xml:space="preserve" x="474" y="313" class="legend"><tspan class="legend-name">Python&#160;</tspan><tspan class="legend-pct">0.5%</tspan></text>
+  </g>
+
+  <line x1="32" x2="816" y1="332" y2="332" class="divider"/>
+
+  <g id="activity">
+    <text x="32" y="350" class="section">Recent activity</text>
+    <g transform="translate(32,358.5)">
+      <path class="icon icon-private" d="M6 1.3v2.9M6 7.8v2.9"/>      <circle class="icon icon-private" cx="6" cy="6" r="1.9" fill="none"/>
+    </g>
+    <text xml:space="preserve" x="52" y="368" class="act-title act-title-private"><tspan class="act-repo act-repo-private">private repo&#160;·&#160;</tspan><tspan>Committed to a private repository</tspan></text>
+    <text x="816" y="368" class="act-time act-time-private" text-anchor="end">2 days ago</text>
+    <g transform="translate(32,380.5)">
+      <circle class="icon icon-private" cx="3.2" cy="3" r="1.45" fill="none"/>      <circle class="icon icon-private" cx="8.8" cy="3" r="1.45" fill="none"/>      <path class="icon icon-private" d="M3.2 4.45v2.2M3.2 6.65h5.6M8.8 4.45v1.2"/>
+    </g>
+    <text xml:space="preserve" x="52" y="390" class="act-title act-title-private"><tspan class="act-repo act-repo-private">private repo&#160;·&#160;</tspan><tspan>Opened a pull request in a private repository</tspan></text>
+    <text x="816" y="390" class="act-time act-time-private" text-anchor="end">3 days ago</text>
+    <g transform="translate(32,402.5)">
+      <path class="icon" d="M6 1.3v2.9M6 7.8v2.9"/>      <circle class="icon" cx="6" cy="6" r="1.9" fill="none"/>
+    </g>
+    <text xml:space="preserve" x="52" y="412" class="act-title"><tspan class="act-repo">quickmail&#160;·&#160;</tspan><tspan>3 commits&#160;·&#160;Merge origin/main for deploy sync.</tspan></text>
+    <text x="816" y="412" class="act-time" text-anchor="end">1 week ago</text>
+    <g transform="translate(32,424.5)">
+      <path class="icon" d="M6 1.3v2.9M6 7.8v2.9"/>      <circle class="icon" cx="6" cy="6" r="1.9" fill="none"/>
+    </g>
+    <text xml:space="preserve" x="52" y="434" class="act-title"><tspan class="act-repo">partykit-video-sync&#160;·&#160;</tspan><tspan>Initial commit of the PartyKit video sync app.</tspan></text>
+    <text x="816" y="434" class="act-time" text-anchor="end">3 weeks ago</text>
+    <g transform="translate(32,446.5)">
+      <path class="icon" d="M6 1.3v2.9M6 7.8v2.9"/>      <circle class="icon" cx="6" cy="6" r="1.9" fill="none"/>
+    </g>
+    <text xml:space="preserve" x="52" y="456" class="act-title"><tspan class="act-repo">whoami&#160;·&#160;</tspan><tspan>chore: 自動デプロイ廃止</tspan></text>
+    <text x="816" y="456" class="act-time" text-anchor="end">1 month ago</text>
+  </g>
+</svg>
