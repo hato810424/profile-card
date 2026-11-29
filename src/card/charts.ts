@@ -75,25 +75,34 @@ export function bucketHourLocal(utcHour: number, utcOffset: number): number {
 	return after;
 }
 
-const HOURLY_TICK_STEPS = [5, 10, 25, 50, 100, 200, 500] as const;
-
-function hourlyTickStep(peak: number): number {
-	let chosen: (typeof HOURLY_TICK_STEPS)[number] = HOURLY_TICK_STEPS[0];
-	for (const step of HOURLY_TICK_STEPS) {
-		const intervals = Math.ceil(peak / step);
-		if (intervals < 3 || intervals > 6) continue;
-		chosen = step;
-	}
-	return chosen;
+/** Y-axis ceiling: next multiple of 10 above peak; if peak is already on 10, add 10 headroom. */
+export function hourlyYMaxFromPeak(peak: number): number {
+	const p = Math.max(Math.ceil(peak), 1);
+	const nextTen = Math.ceil(p / 10) * 10;
+	if (p % 10 === 0) return nextTen + 10;
+	return nextTen;
 }
 
-/** Nice Y-axis ceiling and tick marks for the hourly bar chart (e.g. 0/50/100/150). */
+const TICK_STEPS = [50, 25, 20, 10, 5] as const;
+
+function buildHourlyTicks(yMax: number): number[] {
+	for (const step of TICK_STEPS) {
+		const inner: number[] = [];
+		for (let t = step; t < yMax; t += step) inner.push(t);
+		const ticks = [...new Set([0, ...inner, yMax])].sort((a, b) => a - b);
+		if (ticks.length >= 3 && ticks.length <= 4) return ticks;
+	}
+	const mid = Math.round(yMax / 2);
+	const third = Math.round(yMax / 3);
+	const twoThird = Math.round((2 * yMax) / 3);
+	return [...new Set([0, third, twoThird, mid, yMax])]
+		.sort((a, b) => a - b)
+		.filter((t, i, arr) => i === 0 || t !== arr[i - 1])
+		.slice(0, 4);
+}
+
+/** Tick marks for the hourly bar chart (always includes 0 and yMax). */
 export function hourlyYAxis(peak: number): { yMax: number; ticks: number[] } {
-	const dataPeak = Math.max(peak, 1);
-	const step = hourlyTickStep(dataPeak);
-	const intervals = Math.max(3, Math.ceil(dataPeak / step));
-	const yMax = step * intervals;
-	const ticks: number[] = [];
-	for (let t = 0; t <= yMax; t += step) ticks.push(t);
-	return { yMax, ticks };
+	const yMax = hourlyYMaxFromPeak(peak);
+	return { yMax, ticks: buildHourlyTicks(yMax) };
 }
