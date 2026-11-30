@@ -1,8 +1,8 @@
 import { Hono } from 'hono';
 import type { Context } from 'hono';
-import { renderProfileCard } from './card/render.ts';
-import { getCachedSvg, svgResponse } from './cache.ts';
-import { fetchCardData, fetchDebugReport } from './github/fetch-card-data.ts';
+import { serveCachedCard, warmCardCacheScheduled } from './card-cache.ts';
+import { svgResponse } from './cache.ts';
+import { fetchDebugReport } from './github/fetch-card-data.ts';
 
 type AppContext = Context<{ Bindings: Cloudflare.Env }>;
 
@@ -34,21 +34,18 @@ async function buildCard(c: AppContext) {
 		});
 	}
 
-	const cacheGeneration = (c.env as Cloudflare.Env & { CACHE_GENERATION?: string }).CACHE_GENERATION ?? '2';
-	const cacheKey = `card-g${cacheGeneration}-${username}-utc${utcOffset}`;
 	const bypassCache = c.req.query('nocache') === '1';
 
 	try {
-		const generate = async () => {
-			const data = await fetchCardData(username, token, utcOffset);
-			return renderProfileCard(data);
-		};
-
-		const svg = bypassCache
-			? await generate()
-			: await getCachedSvg(cacheKey, generate, (p) => c.executionCtx.waitUntil(p));
-
-		return svgResponse(svg, { 'X-Profile-Card-Cache': bypassCache ? 'BYPASS' : 'WORKERS' });
+		const { svg, hit } = await serveCachedCard({
+			env: c.env,
+			username,
+			token,
+			utcOffset,
+			bypass: bypassCache,
+			waitUntil: (p) => c.executionCtx.waitUntil(p),
+		});
+		return svgResponse(svg, { 'X-Profile-Card-Cache': hit });
 	} catch (err) {
 		const message = err instanceof Error ? err.message : 'Failed to render card';
 		return new Response(message, { status: 502 });
@@ -68,4 +65,15 @@ app.get('/api/debug', async (c) => {
 	return c.json(report, 200, { 'Cache-Control': 'no-store' });
 });
 
-export default app;
+const worker = {
+	fetch: app.fetch,
+	async scheduled(
+		_controller: ScheduledController,
+		env: Cloudflare.Env,
+		ctx: ExecutionContext,
+	) {
+		ctx.waitUntil(warmCardCacheScheduled(env, (p) => ctx.waitUntil(p)));
+	},
+};
+
+export default worker;

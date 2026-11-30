@@ -1,7 +1,8 @@
 /** Bump when SVG layout or data semantics change to invalidate Workers Cache API entries. */
 export const CACHE_NAME = 'profile-card-v2';
-/** Browser / CDN cache: 1h; shared cache may hold up to 6h via s-maxage. */
-export const CACHE_CONTROL = 'public, max-age=3600, s-maxage=21600';
+/** Camo-friendly CDN caching with stale-while-revalidate. */
+export const CACHE_CONTROL =
+	'public, max-age=1800, s-maxage=3600, stale-while-revalidate=86400';
 
 export async function getCachedSvg(
 	cacheKey: string,

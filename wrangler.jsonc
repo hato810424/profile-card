@@ -9,6 +9,14 @@
 	"compatibility_flags": ["nodejs_compat"],
 	"vars": {
 		"USERNAME": "hato810424",
-		"CACHE_GENERATION": "7"
-	}
+		"CACHE_GENERATION": "8"
+	},
+	"triggers": {
+		"crons": ["*/30 * * * *"]
+	},
+	"kv_namespaces": [
+		{
+			"binding": "CARD_CACHE"
+		}
+	]
 }

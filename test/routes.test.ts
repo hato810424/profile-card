@@ -22,15 +22,16 @@ const debugFixture: FetchDebugReport = {
 };
 
 vi.mock('../src/cache.ts', () => ({
-	getCachedSvg: vi.fn(async (_key: string, generate: () => Promise<string>) => generate()),
-	svgResponse: (svg: string) =>
+	svgResponse: (svg: string, extra?: Record<string, string>) =>
 		new Response(svg, {
 			headers: {
 				'Content-Type': 'image/svg+xml; charset=utf-8',
-				'Cache-Control': 'public, max-age=3600',
+				'Cache-Control': 'public, max-age=1800',
+				...extra,
 			},
 		}),
-	CACHE_CONTROL: 'public, max-age=3600',
+	CACHE_CONTROL: 'public, max-age=1800',
+	CACHE_NAME: 'profile-card-v2',
 }));
 
 vi.mock('../src/github/fetch-card-data.ts', () => ({
@@ -41,10 +42,23 @@ vi.mock('../src/github/fetch-card-data.ts', () => ({
 	fetchHourlyCommits: vi.fn(),
 }));
 
+class RouteMemoryKv {
+	private data = new Map<string, string>();
+	async get(key: string) {
+		return this.data.get(key) ?? null;
+	}
+	async put(key: string, value: string) {
+		this.data.set(key, value);
+	}
+}
+
+const routeKv = new RouteMemoryKv();
+
 const testEnv = {
 	USERNAME: 'testuser',
 	GITHUB_TOKEN: 'test-token',
 	CACHE_GENERATION: '2',
+	CARD_CACHE: routeKv as unknown as KVNamespace,
 } as Cloudflare.Env;
 
 const executionCtx: ExecutionContext = {
@@ -61,14 +75,14 @@ describe('Hono routes', () => {
 		vi.restoreAllMocks();
 	});
 
-	async function loadApp() {
+	async function loadWorker() {
 		const mod = await import('../src/index.ts');
 		return mod.default;
 	}
 
 	it('GET / returns 200 image/svg+xml', async () => {
-		const app = await loadApp();
-		const res = await app.request('http://localhost/', {}, testEnv, executionCtx);
+		const worker = await loadWorker();
+		const res = await worker.fetch(new Request('http://localhost/'), testEnv, executionCtx);
 		expect(res.status).toBe(200);
 		expect(res.headers.get('content-type')).toMatch(/image\/svg\+xml/);
 		const body = await res.text();
@@ -77,15 +91,15 @@ describe('Hono routes', () => {
 	});
 
 	it('GET /api/card returns 200 image/svg+xml', async () => {
-		const app = await loadApp();
-		const res = await app.request('http://localhost/api/card', {}, testEnv, executionCtx);
+		const worker = await loadWorker();
+		const res = await worker.fetch(new Request('http://localhost/api/card'), testEnv, executionCtx);
 		expect(res.status).toBe(200);
 		expect(res.headers.get('content-type')).toMatch(/image\/svg\+xml/);
 	});
 
 	it('GET /?debug=1 returns JSON debug report', async () => {
-		const app = await loadApp();
-		const res = await app.request('http://localhost/?debug=1', {}, testEnv, executionCtx);
+		const worker = await loadWorker();
+		const res = await worker.fetch(new Request('http://localhost/?debug=1'), testEnv, executionCtx);
 		expect(res.status).toBe(200);
 		expect(res.headers.get('content-type')).toMatch(/application\/json/);
 		const json = (await res.json()) as FetchDebugReport;
