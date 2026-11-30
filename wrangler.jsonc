@@ -2,21 +2,29 @@
 	"$schema": "node_modules/wrangler/config-schema.json",
 	"name": "profile-card",
 	"main": "src/index.ts",
-	"compatibility_date": "2026-02-19",
+	"compatibility_date": "2026-10-31",
 	"observability": {
 		"enabled": true
 	},
-	"compatibility_flags": ["nodejs_compat"],
+	"compatibility_flags": ["nodejs_compat", "enable_ctx_exports"],
+	"cache": {
+		"enabled": true
+	},
+	"exports": {
+		"default": {
+			"type": "worker",
+			"cache": { "enabled": false }
+		},
+		"CachedCard": {
+			"type": "worker",
+			"cache": { "enabled": true }
+		}
+	},
 	"vars": {
 		"USERNAME": "hato810424",
-		"CACHE_GENERATION": "8"
+		"CACHE_GENERATION": "9"
 	},
 	"triggers": {
 		"crons": ["*/30 * * * *"]
-	},
-	"kv_namespaces": [
-		{
-			"binding": "CARD_CACHE"
-		}
-	]
+	}
 }

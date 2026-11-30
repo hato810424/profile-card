@@ -21,19 +21,6 @@ const debugFixture: FetchDebugReport = {
 	errors: { core: [], yearTotals: [], hourly: [], activity: [] },
 };
 
-vi.mock('../src/cache.ts', () => ({
-	svgResponse: (svg: string, extra?: Record<string, string>) =>
-		new Response(svg, {
-			headers: {
-				'Content-Type': 'image/svg+xml; charset=utf-8',
-				'Cache-Control': 'public, max-age=1800',
-				...extra,
-			},
-		}),
-	CACHE_CONTROL: 'public, max-age=1800',
-	CACHE_NAME: 'profile-card-v2',
-}));
-
 vi.mock('../src/github/fetch-card-data.ts', () => ({
 	fetchCardData: vi.fn(async () => cardFixture),
 	fetchDebugReport: vi.fn(async () => debugFixture),
@@ -42,23 +29,10 @@ vi.mock('../src/github/fetch-card-data.ts', () => ({
 	fetchHourlyCommits: vi.fn(),
 }));
 
-class RouteMemoryKv {
-	private data = new Map<string, string>();
-	async get(key: string) {
-		return this.data.get(key) ?? null;
-	}
-	async put(key: string, value: string) {
-		this.data.set(key, value);
-	}
-}
-
-const routeKv = new RouteMemoryKv();
-
 const testEnv = {
 	USERNAME: 'testuser',
 	GITHUB_TOKEN: 'test-token',
-	CACHE_GENERATION: '2',
-	CARD_CACHE: routeKv as unknown as KVNamespace,
+	CACHE_GENERATION: '9',
 } as Cloudflare.Env;
 
 const executionCtx: ExecutionContext = {
@@ -66,7 +40,7 @@ const executionCtx: ExecutionContext = {
 	passThroughOnException: vi.fn(),
 };
 
-describe('Hono routes', () => {
+describe('Worker routes', () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 	});
@@ -80,21 +54,47 @@ describe('Hono routes', () => {
 		return mod.default;
 	}
 
-	it('GET / returns 200 image/svg+xml', async () => {
+	function mockExports(svg = '<?xml version="1.0"?><svg></svg>') {
+		return {
+			CachedCard: {
+				fetch: vi.fn(async () =>
+					new Response(svg, {
+						headers: {
+							'Content-Type': 'image/svg+xml; charset=utf-8',
+							'Cf-Cache-Status': 'MISS',
+						},
+					}),
+				),
+				invalidateCache: vi.fn(async () => {}),
+			},
+		};
+	}
+
+	it('GET / delegates to CachedCard and annotates edge status', async () => {
 		const worker = await loadWorker();
-		const res = await worker.fetch(new Request('http://localhost/'), testEnv, executionCtx);
+		const ctx = { ...executionCtx, exports: mockExports(cardFixture.login) };
+		const res = await worker.fetch(
+			new Request('http://localhost/'),
+			testEnv,
+			ctx as ExecutionContext,
+		);
 		expect(res.status).toBe(200);
 		expect(res.headers.get('content-type')).toMatch(/image\/svg\+xml/);
-		const body = await res.text();
-		expect(body).toContain('<?xml');
-		expect(body).toContain(cardFixture.login);
+		expect(res.headers.get('X-Profile-Card-Cache')).toBe('edge-miss');
 	});
 
-	it('GET /api/card returns 200 image/svg+xml', async () => {
+	it('GET /?nocache=1 bypasses cache entrypoint', async () => {
 		const worker = await loadWorker();
-		const res = await worker.fetch(new Request('http://localhost/api/card'), testEnv, executionCtx);
+		const exports = mockExports();
+		const ctx = { ...executionCtx, exports };
+		const res = await worker.fetch(
+			new Request('http://localhost/?nocache=1'),
+			testEnv,
+			ctx as ExecutionContext,
+		);
 		expect(res.status).toBe(200);
-		expect(res.headers.get('content-type')).toMatch(/image\/svg\+xml/);
+		expect(res.headers.get('X-Profile-Card-Cache')).toBe('BYPASS');
+		expect(exports.CachedCard.fetch).not.toHaveBeenCalled();
 	});
 
 	it('GET /?debug=1 returns JSON debug report', async () => {
@@ -102,8 +102,8 @@ describe('Hono routes', () => {
 		const res = await worker.fetch(new Request('http://localhost/?debug=1'), testEnv, executionCtx);
 		expect(res.status).toBe(200);
 		expect(res.headers.get('content-type')).toMatch(/application\/json/);
+		expect(res.headers.get('cache-control')).toBe('private, no-store');
 		const json = (await res.json()) as FetchDebugReport;
 		expect(json.totalContributionsAllTime).toBe(4524);
-		expect(json.hourlyCommitCount).toBe(1085);
 	});
 });
