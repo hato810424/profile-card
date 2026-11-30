@@ -13,10 +13,18 @@ export function maskActivityItem(item: ActivityItem): ActivityItem {
 		count > 1
 			? `${count} commits to a private repository`
 			: PRIVATE_COMMIT_LABEL;
+	if (item.kind === 'pull_request') {
+		const prCount = item.pullRequestCount ?? 1;
+		return {
+			...item,
+			repo: PRIVATE_REPO_LABEL,
+			title: prCount > 1 ? `${prCount} pull requests` : PRIVATE_PR_LABEL,
+		};
+	}
 	return {
 		...item,
 		repo: PRIVATE_REPO_LABEL,
-		title: item.kind === 'pull_request' ? PRIVATE_PR_LABEL : commitTitle,
+		title: commitTitle,
 	};
 }
 

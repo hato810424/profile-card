@@ -41,7 +41,4 @@ export function preserveText(openAttrs: string, innerTspans: string): string {
 	return `<text xml:space="preserve"${attrs ? ` ${attrs}` : ''}>${innerTspans}</text>`;
 }
 
-/** Fixed swatch X positions for up to five legend items (mockup-aligned columns). */
-export const LEGEND_SWATCH_X = [32, 159, 256, 377, 460] as const;
 export const LEGEND_SWATCH = 8;
-export const LEGEND_TEXT_OFFSET = 14;
