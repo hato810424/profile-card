@@ -31,13 +31,23 @@ export interface SafeRenderOptions {
 	waitUntil: (p: Promise<unknown>) => void;
 	/** Clear Workers Cache after background render so placeholders are not pinned at the edge. */
 	onBackgroundComplete?: () => Promise<void>;
+	/** Cron warm: allow full render without the camo render budget. */
+	skipBudget?: boolean;
 }
 
 export async function buildCacheableCardResponseSafe(
 	opts: SafeRenderOptions,
 ): Promise<Response> {
-	const { username, token, utcOffset, cacheGeneration, request, waitUntil, onBackgroundComplete } =
-		opts;
+	const {
+		username,
+		token,
+		utcOffset,
+		cacheGeneration,
+		request,
+		waitUntil,
+		onBackgroundComplete,
+		skipBudget,
+	} = opts;
 
 	const renderJob = (async () => {
 		const svg = await buildCardSvg(username, token, utcOffset);
@@ -49,10 +59,14 @@ export async function buildCacheableCardResponseSafe(
 	let source: RenderSource;
 
 	try {
-		svg = await Promise.race([
-			renderJob,
-			sleep(RENDER_BUDGET_MS).then(() => Promise.reject(new Error('RENDER_BUDGET'))),
-		]);
+		if (skipBudget) {
+			svg = await renderJob;
+		} else {
+			svg = await Promise.race([
+				renderJob,
+				sleep(RENDER_BUDGET_MS).then(() => Promise.reject(new Error('RENDER_BUDGET'))),
+			]);
+		}
 		source = 'fresh';
 	} catch {
 		const snapshot = await readSnapshotSvg(username, utcOffset, cacheGeneration);

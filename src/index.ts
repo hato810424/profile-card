@@ -101,7 +101,7 @@ export default {
 		ctx.waitUntil(
 			(async () => {
 				await cached.invalidateCache();
-				const warm = new Request('https://profile-card.internal/?utcOffset=9', {
+				const warm = new Request('https://profile-card.internal/?utcOffset=9&warm=1', {
 					method: 'GET',
 				});
 				await cached.fetch(warm);

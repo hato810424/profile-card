@@ -18,6 +18,7 @@ export class CachedCard extends WorkerEntrypoint<Cloudflare.Env> {
 			? Number(url.searchParams.get('utcOffset'))
 			: 9;
 		const cacheGeneration = this.env.CACHE_GENERATION ?? '10';
+		const skipBudget = url.searchParams.get('warm') === '1';
 		return buildCacheableCardResponseSafe({
 			username,
 			token,
@@ -26,6 +27,7 @@ export class CachedCard extends WorkerEntrypoint<Cloudflare.Env> {
 			request,
 			waitUntil: (p) => this.ctx.waitUntil(p),
 			onBackgroundComplete: () => this.invalidateCache(),
+			skipBudget,
 		});
 	}
 }
