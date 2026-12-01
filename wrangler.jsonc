@@ -22,7 +22,7 @@
 	},
 	"vars": {
 		"USERNAME": "hato810424",
-		"CACHE_GENERATION": "9"
+		"CACHE_GENERATION": "10"
 	},
 	"triggers": {
 		"crons": ["*/30 * * * *"]

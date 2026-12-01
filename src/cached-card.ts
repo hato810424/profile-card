@@ -1,8 +1,8 @@
 import { WorkerEntrypoint } from 'cloudflare:workers';
-import { buildCacheableCardResponse, CARD_CACHE_TAG } from './card-http.ts';
+import { buildCacheableCardResponseSafe } from './card-render-safe.ts';
+import { CARD_CACHE_TAG } from './card-http.ts';
 
 export class CachedCard extends WorkerEntrypoint<Cloudflare.Env> {
-	/** Scoped to this entrypoint — must run here so Workers Cache sees the tag. */
 	async invalidateCache(): Promise<void> {
 		await this.ctx.cache.invalidate({ tags: [CARD_CACHE_TAG] });
 	}
@@ -17,13 +17,15 @@ export class CachedCard extends WorkerEntrypoint<Cloudflare.Env> {
 		const utcOffset = url.searchParams.has('utcOffset')
 			? Number(url.searchParams.get('utcOffset'))
 			: 9;
-		const cacheGeneration = this.env.CACHE_GENERATION ?? '8';
-		return buildCacheableCardResponse(
+		const cacheGeneration = this.env.CACHE_GENERATION ?? '10';
+		return buildCacheableCardResponseSafe({
 			username,
 			token,
-			Number.isFinite(utcOffset) ? Math.trunc(utcOffset) : 9,
+			utcOffset: Number.isFinite(utcOffset) ? Math.trunc(utcOffset) : 9,
 			cacheGeneration,
 			request,
-		);
+			waitUntil: (p) => this.ctx.waitUntil(p),
+			onBackgroundComplete: () => this.invalidateCache(),
+		});
 	}
 }

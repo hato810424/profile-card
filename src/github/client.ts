@@ -9,12 +9,31 @@ export interface GraphQLResponse<T> {
 	errors?: GraphQLError[];
 }
 
+const DEFAULT_FETCH_TIMEOUT_MS = 8000;
+
+async function fetchWithTimeout(
+	input: RequestInfo,
+	init: RequestInit,
+	timeoutMs = DEFAULT_FETCH_TIMEOUT_MS,
+): Promise<Response> {
+	const controller = new AbortController();
+	const timer = setTimeout(() => controller.abort(), timeoutMs);
+	try {
+		return await fetch(input, { ...init, signal: controller.signal });
+	} finally {
+		clearTimeout(timer);
+	}
+}
+
 export async function githubGraphql<T>(
 	token: string,
 	query: string,
 	variables: Record<string, unknown>,
+	timeoutMs = DEFAULT_FETCH_TIMEOUT_MS,
 ): Promise<GraphQLResponse<T>> {
-	const res = await fetch('https://api.github.com/graphql', {
+	const res = await fetchWithTimeout(
+		'https://api.github.com/graphql',
+		{
 		method: 'POST',
 		headers: {
 			Authorization: `bearer ${token}`,
@@ -22,7 +41,9 @@ export async function githubGraphql<T>(
 			'User-Agent': 'profile-card-worker',
 		},
 		body: JSON.stringify({ query, variables }),
-	});
+		},
+		timeoutMs,
+	);
 
 	if (!res.ok) {
 		const body = await res.text();
@@ -35,14 +56,16 @@ export async function githubGraphql<T>(
 export async function githubRest<T>(
 	token: string,
 	path: string,
+	timeoutMs = DEFAULT_FETCH_TIMEOUT_MS,
 ): Promise<T> {
-	const res = await fetch(`https://api.github.com${path}`, {
+	const res = await fetchWithTimeout(`https://api.github.com${path}`, {
 		headers: {
 			Authorization: `bearer ${token}`,
 			Accept: 'application/vnd.github+json',
 			'User-Agent': 'profile-card-worker',
 		},
-	});
+	},
+	timeoutMs);
 
 	if (!res.ok) {
 		const body = await res.text();
