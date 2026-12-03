@@ -6,6 +6,7 @@ import {
 	isCardPath,
 	isDebugFlag,
 	parseUtcOffset,
+	WARM_BYPASS_HEADER,
 } from './card-http.ts';
 import { UNCACHEABLE_CONTROL } from './cache.ts';
 import { CachedCard } from './cached-card.ts';
@@ -101,8 +102,9 @@ export default {
 		ctx.waitUntil(
 			(async () => {
 				await cached.invalidateCache();
-				const warm = new Request('https://profile-card.internal/?utcOffset=9&warm=1', {
+				const warm = new Request('https://profile-card.hato810424.workers.dev/', {
 					method: 'GET',
+					headers: { [WARM_BYPASS_HEADER]: '1' },
 				});
 				await cached.fetch(warm);
 			})(),

@@ -4,6 +4,9 @@ import { fetchCardData } from './github/fetch-card-data.ts';
 
 export const CARD_CACHE_TAG = 'profile-card';
 
+/** Cron / internal warm: skip camo render budget without changing the URL cache key. */
+export const WARM_BYPASS_HEADER = 'X-Profile-Card-Warm';
+
 export type ProfileCardCacheHeader =
 	| 'BYPASS'
 	| 'no-store'

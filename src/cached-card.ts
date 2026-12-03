@@ -1,6 +1,6 @@
 import { WorkerEntrypoint } from 'cloudflare:workers';
 import { buildCacheableCardResponseSafe } from './card-render-safe.ts';
-import { CARD_CACHE_TAG } from './card-http.ts';
+import { CARD_CACHE_TAG, WARM_BYPASS_HEADER } from './card-http.ts';
 
 export class CachedCard extends WorkerEntrypoint<Cloudflare.Env> {
 	async invalidateCache(): Promise<void> {
@@ -18,7 +18,7 @@ export class CachedCard extends WorkerEntrypoint<Cloudflare.Env> {
 			? Number(url.searchParams.get('utcOffset'))
 			: 9;
 		const cacheGeneration = this.env.CACHE_GENERATION ?? '10';
-		const skipBudget = url.searchParams.get('warm') === '1';
+		const skipBudget = request.headers.get(WARM_BYPASS_HEADER) === '1';
 		return buildCacheableCardResponseSafe({
 			username,
 			token,

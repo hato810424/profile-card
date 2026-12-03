@@ -7,7 +7,11 @@ import {
 	pctOfTop5,
 	relativeTime,
 } from '../card/format.ts';
-import { maskAndGroupActivity } from '../card/activity.ts';
+import {
+	ACTIVITY_DISPLAY_ROWS,
+	groupedActivityRowCount,
+	maskAndGroupActivity,
+} from '../card/activity.ts';
 import type { ActivityItem, CardData, LanguageSlice, MonthlyPoint } from '../card/types.ts';
 import { githubGraphql, githubRest, type GraphQLResponse, type GraphQLError } from './client.ts';
 import type { FetchDebugReport } from './fetch-types.ts';
@@ -287,6 +291,59 @@ async function resolvePullRequestTitle(
 	return fetched ?? 'Pull request';
 }
 
+const ACTIVITY_EVENTS_PER_PAGE = 100;
+const ACTIVITY_EVENTS_MAX_PAGES = 3;
+
+async function appendActivityFromEvents(
+	events: GithubEvent[],
+	items: ActivityItem[],
+	token: string,
+	now: Date,
+	prTitleCache: Map<string, string>,
+): Promise<void> {
+	const pending: Promise<void>[] = [];
+
+	for (const ev of events) {
+		const repoFull = ev.repo?.name ?? '';
+		const isPrivate = isPrivateRepoName(repoFull, ev.public);
+
+		if (ev.type === 'PushEvent') {
+			const commits = ev.payload?.commits ?? [];
+			const message =
+				commits.length > 0 ? commits[commits.length - 1].message.split('\n')[0].trim() : 'Pushed commits';
+			items.push({
+				kind: 'commit',
+				repo: repoShortName(repoFull),
+				title: message,
+				when: relativeTime(ev.created_at, now),
+				isPrivate,
+				occurredAt: ev.created_at,
+			});
+		} else if (ev.type === 'PullRequestEvent') {
+			const action = ev.payload?.action;
+			if (action !== 'opened' && action !== 'closed') continue;
+			const pr = ev.payload?.pull_request;
+			if (!pr) continue;
+			if (action === 'closed' && !pr.merged) continue;
+			pending.push(
+				(async () => {
+					const title = await resolvePullRequestTitle(token, repoFull, pr, isPrivate, prTitleCache);
+					items.push({
+						kind: 'pull_request',
+						repo: repoShortName(repoFull),
+						title,
+						when: relativeTime(ev.created_at, now),
+						isPrivate,
+						occurredAt: ev.created_at,
+					});
+				})(),
+			);
+		}
+	}
+
+	await Promise.all(pending);
+}
+
 export async function fetchRecentActivity(
 	username: string,
 	token: string,
@@ -294,58 +351,25 @@ export async function fetchRecentActivity(
 	debug?: FetchDebugReport,
 ): Promise<ActivityItem[]> {
 	try {
-		const events = await githubRest<GithubEvent[]>(
-			token,
-			`/users/${encodeURIComponent(username)}/events?per_page=100`,
-		);
-
 		const items: ActivityItem[] = [];
 		const prTitleCache = new Map<string, string>();
 
-		const pending: Promise<void>[] = [];
+		for (let page = 1; page <= ACTIVITY_EVENTS_MAX_PAGES; page += 1) {
+			const events = await githubRest<GithubEvent[]>(
+				token,
+				`/users/${encodeURIComponent(username)}/events?per_page=${ACTIVITY_EVENTS_PER_PAGE}&page=${page}`,
+				5000,
+			);
+			if (events.length === 0) break;
 
-		for (const ev of events) {
-			if (items.length >= 40) break;
-			const repoFull = ev.repo?.name ?? '';
-			const isPrivate = isPrivateRepoName(repoFull, ev.public);
+			await appendActivityFromEvents(events, items, token, now, prTitleCache);
 
-			if (ev.type === 'PushEvent') {
-				const commits = ev.payload?.commits ?? [];
-				const message =
-					commits.length > 0 ? commits[commits.length - 1].message.split('\n')[0].trim() : 'Pushed commits';
-				items.push({
-					kind: 'commit',
-					repo: repoShortName(repoFull),
-					title: message,
-					when: relativeTime(ev.created_at, now),
-					isPrivate,
-					occurredAt: ev.created_at,
-				});
-			} else if (ev.type === 'PullRequestEvent') {
-				const action = ev.payload?.action;
-				if (action !== 'opened' && action !== 'closed') continue;
-				const pr = ev.payload?.pull_request;
-				if (!pr) continue;
-				if (action === 'closed' && !pr.merged) continue;
-				pending.push(
-					(async () => {
-						const title = await resolvePullRequestTitle(token, repoFull, pr, isPrivate, prTitleCache);
-						items.push({
-							kind: 'pull_request',
-							repo: repoShortName(repoFull),
-							title,
-							when: relativeTime(ev.created_at, now),
-							isPrivate,
-							occurredAt: ev.created_at,
-						});
-					})(),
-				);
+			if (groupedActivityRowCount(items) >= ACTIVITY_DISPLAY_ROWS) {
+				break;
 			}
 		}
 
-		await Promise.all(pending);
-
-		return maskAndGroupActivity(items);
+		return maskAndGroupActivity(items, ACTIVITY_DISPLAY_ROWS);
 	} catch (err) {
 		const msg = err instanceof Error ? err.message : String(err);
 		console.error('[profile-card] activity:', msg);
