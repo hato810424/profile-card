@@ -5,7 +5,7 @@ import {
 	maskAndGroupActivity,
 	sortActivityNewestFirst,
 } from '../src/card/activity.ts';
-import { PRIVATE_COMMIT_LABEL, PRIVATE_REPO_LABEL } from '../src/card/private.ts';
+import { PRIVATE_COMMIT_LABEL, PRIVATE_PR_LABEL, PRIVATE_REPO_LABEL } from '../src/card/private.ts';
 import type { ActivityItem } from '../src/card/types.ts';
 import { renderProfileCard } from '../src/card/render.ts';
 
@@ -88,12 +88,13 @@ describe('groupConsecutiveCommits', () => {
 		expect(grouped[0].repo).toBe('new');
 	});
 
-	it('returns at most five rows after grouping', () => {
+	it('returns at most five rows for display after grouping', () => {
 		const items = Array.from({ length: 8 }, (_, i) =>
 			commit(`repo-${i}`, `msg-${i}`, String(i)),
 		);
-		const grouped = groupConsecutiveCommits(items);
-		expect(grouped).toHaveLength(5);
+		const masked = maskAndGroupActivity(items);
+		expect(masked).toHaveLength(5);
+		expect(groupConsecutiveCommits(items)).toHaveLength(8);
 	});
 
 	it('formats public multi-commit detail', () => {
@@ -155,6 +156,23 @@ describe('groupConsecutiveCommits', () => {
 		expect(activityDetailText(grouped[0])).toBe('3 pull requests · Latest PR');
 	});
 
+	it('still fills five display rows when three PRs collapse to one group', () => {
+		const items = [
+			pr('secret', 'a', '10', true),
+			pr('secret', 'b', '9', true),
+			pr('secret', 'c', '8', true),
+			commit('alpha', 'm1', '7'),
+			commit('beta', 'm2', '6'),
+			commit('gamma', 'm3', '5'),
+			commit('delta', 'm4', '4'),
+			commit('epsilon', 'm5', '3'),
+		];
+		const masked = maskAndGroupActivity(items);
+		expect(masked).toHaveLength(5);
+		expect(masked[0].pullRequestCount).toBe(3);
+		expect(activityDetailText(masked[0])).toBe('3 pull requests');
+	});
+
 	it('does not merge PRs separated by a commit', () => {
 		const items = [
 			pr('profile-card', 'pr2', '3'),
@@ -163,7 +181,11 @@ describe('groupConsecutiveCommits', () => {
 		];
 		const grouped = groupConsecutiveCommits(items);
 		expect(grouped).toHaveLength(3);
-		expect(grouped.every((r) => (r.pullRequestCount ?? r.commitCount) === 1)).toBe(true);
+		expect(grouped.every((r) =>
+			r.kind === 'pull_request'
+				? (r.pullRequestCount ?? 1) === 1
+				: (r.commitCount ?? 1) === 1,
+		)).toBe(true);
 	});
 
 	it('groups private PRs without leaking titles', () => {

@@ -1,34 +1,16 @@
-/** Bump when SVG layout or data semantics change to invalidate Workers Cache API entries. */
-export const CACHE_NAME = 'profile-card-v2';
-/** Browser / CDN cache: 1h; shared cache may hold up to 6h via s-maxage. */
-export const CACHE_CONTROL = 'public, max-age=3600, s-maxage=21600';
+/** Camo-friendly Workers Cache policy (RFC 9111). */
+export const CACHE_CONTROL_PUBLIC =
+	'public, max-age=1800, s-maxage=7200, stale-while-revalidate=86400';
 
-export async function getCachedSvg(
-	cacheKey: string,
-	generate: () => Promise<string>,
-	waitUntil: (p: Promise<unknown>) => void,
-): Promise<string> {
-	const cache = await caches.open(CACHE_NAME);
-	const url = new URL(`https://cache.local/${encodeURIComponent(cacheKey)}`);
-	const hit = await cache.match(url);
-	if (hit) return hit.text();
+export const UNCACHEABLE_CONTROL = 'private, no-store';
 
-	const svg = await generate();
-	const response = new Response(svg, {
-		headers: {
-			'Content-Type': 'image/svg+xml; charset=utf-8',
-			'Cache-Control': CACHE_CONTROL,
-		},
-	});
-	waitUntil(cache.put(url, response.clone()));
-	return svg;
-}
+/** Short TTL so camo retries soon; must not be confused with full card caching. */
+export const PLACEHOLDER_CACHE_CONTROL = 'public, max-age=60, must-revalidate';
 
 export function svgResponse(svg: string, extraHeaders?: Record<string, string>): Response {
 	return new Response(svg, {
 		headers: {
 			'Content-Type': 'image/svg+xml; charset=utf-8',
-			'Cache-Control': CACHE_CONTROL,
 			...extraHeaders,
 		},
 	});

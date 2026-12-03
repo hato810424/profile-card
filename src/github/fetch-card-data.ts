@@ -7,7 +7,11 @@ import {
 	pctOfTop5,
 	relativeTime,
 } from '../card/format.ts';
-import { maskAndGroupActivity } from '../card/activity.ts';
+import {
+	ACTIVITY_DISPLAY_ROWS,
+	groupedActivityRowCount,
+	maskAndGroupActivity,
+} from '../card/activity.ts';
 import type { ActivityItem, CardData, LanguageSlice, MonthlyPoint } from '../card/types.ts';
 import { githubGraphql, githubRest, type GraphQLResponse, type GraphQLError } from './client.ts';
 import type { FetchDebugReport } from './fetch-types.ts';
@@ -34,7 +38,7 @@ query ProfileCardCore($login: String!) {
           }
         }
       }
-      commitContributionsByRepository(maxRepositories: 100) {
+      commitContributionsByRepository(maxRepositories: 50) {
         repository {
           primaryLanguage { name color }
           isPrivate
@@ -51,12 +55,12 @@ const PRODUCTIVE_QUERY = `
 query ProductiveTime($login: String!, $userId: ID!, $until: GitTimestamp!, $since: GitTimestamp!) {
   user(login: $login) {
     contributionsCollection {
-      commitContributionsByRepository(maxRepositories: 100) {
+      commitContributionsByRepository(maxRepositories: 28) {
         repository {
           defaultBranchRef {
             target {
               ... on Commit {
-                history(first: 100, since: $since, until: $until, author: { id: $userId }) {
+                history(first: 35, since: $since, until: $until, author: { id: $userId }) {
                   edges {
                     node { committedDate }
                   }
@@ -159,21 +163,30 @@ export async function sumAllContributionYears(
 		chunks.push(years.slice(i, i + YEAR_QUERY_CHUNK));
 	}
 
-	for (const chunk of chunks) {
-		const query = buildYearTotalsQuery(chunk);
-		const res = await githubGraphql<{
-			user: Record<string, { contributionCalendar: { totalContributions: number } }> | null;
-		}>(token, query, { login });
-		logGraphqlErrors('yearTotals', res.errors);
-		if (res.errors?.length) {
-			debug?.errors.yearTotals?.push(...res.errors.map((e) => e.message));
-		}
-		const userRow = res.data?.user;
-		if (!userRow) continue;
-		for (const y of chunk) {
-			const block = userRow[`y${y}`];
-			const n = block?.contributionCalendar?.totalContributions ?? 0;
-			byYear[y] = n;
+	const chunkResults = await Promise.all(
+		chunks.map(async (chunk) => {
+			const partial: Record<number, number> = {};
+			const query = buildYearTotalsQuery(chunk);
+			const res = await githubGraphql<{
+				user: Record<string, { contributionCalendar: { totalContributions: number } }> | null;
+			}>(token, query, { login }, 6000);
+			logGraphqlErrors('yearTotals', res.errors);
+			if (res.errors?.length) {
+				debug?.errors.yearTotals?.push(...res.errors.map((e) => e.message));
+			}
+			const userRow = res.data?.user;
+			if (userRow) {
+				for (const y of chunk) {
+					const block = userRow[`y${y}`];
+					partial[y] = block?.contributionCalendar?.totalContributions ?? 0;
+				}
+			}
+			return partial;
+		}),
+	);
+	for (const partial of chunkResults) {
+		for (const [y, n] of Object.entries(partial)) {
+			byYear[Number(y)] = n;
 			sum += n;
 		}
 	}
@@ -278,6 +291,59 @@ async function resolvePullRequestTitle(
 	return fetched ?? 'Pull request';
 }
 
+const ACTIVITY_EVENTS_PER_PAGE = 100;
+const ACTIVITY_EVENTS_MAX_PAGES = 3;
+
+async function appendActivityFromEvents(
+	events: GithubEvent[],
+	items: ActivityItem[],
+	token: string,
+	now: Date,
+	prTitleCache: Map<string, string>,
+): Promise<void> {
+	const pending: Promise<void>[] = [];
+
+	for (const ev of events) {
+		const repoFull = ev.repo?.name ?? '';
+		const isPrivate = isPrivateRepoName(repoFull, ev.public);
+
+		if (ev.type === 'PushEvent') {
+			const commits = ev.payload?.commits ?? [];
+			const message =
+				commits.length > 0 ? commits[commits.length - 1].message.split('\n')[0].trim() : 'Pushed commits';
+			items.push({
+				kind: 'commit',
+				repo: repoShortName(repoFull),
+				title: message,
+				when: relativeTime(ev.created_at, now),
+				isPrivate,
+				occurredAt: ev.created_at,
+			});
+		} else if (ev.type === 'PullRequestEvent') {
+			const action = ev.payload?.action;
+			if (action !== 'opened' && action !== 'closed') continue;
+			const pr = ev.payload?.pull_request;
+			if (!pr) continue;
+			if (action === 'closed' && !pr.merged) continue;
+			pending.push(
+				(async () => {
+					const title = await resolvePullRequestTitle(token, repoFull, pr, isPrivate, prTitleCache);
+					items.push({
+						kind: 'pull_request',
+						repo: repoShortName(repoFull),
+						title,
+						when: relativeTime(ev.created_at, now),
+						isPrivate,
+						occurredAt: ev.created_at,
+					});
+				})(),
+			);
+		}
+	}
+
+	await Promise.all(pending);
+}
+
 export async function fetchRecentActivity(
 	username: string,
 	token: string,
@@ -285,49 +351,25 @@ export async function fetchRecentActivity(
 	debug?: FetchDebugReport,
 ): Promise<ActivityItem[]> {
 	try {
-		const events = await githubRest<GithubEvent[]>(
-			token,
-			`/users/${encodeURIComponent(username)}/events?per_page=100`,
-		);
-
 		const items: ActivityItem[] = [];
 		const prTitleCache = new Map<string, string>();
 
-		for (const ev of events) {
-			const repoFull = ev.repo?.name ?? '';
-			const isPrivate = isPrivateRepoName(repoFull, ev.public);
+		for (let page = 1; page <= ACTIVITY_EVENTS_MAX_PAGES; page += 1) {
+			const events = await githubRest<GithubEvent[]>(
+				token,
+				`/users/${encodeURIComponent(username)}/events?per_page=${ACTIVITY_EVENTS_PER_PAGE}&page=${page}`,
+				5000,
+			);
+			if (events.length === 0) break;
 
-			if (ev.type === 'PushEvent') {
-				const commits = ev.payload?.commits ?? [];
-				const message =
-					commits.length > 0 ? commits[commits.length - 1].message.split('\n')[0].trim() : 'Pushed commits';
-				items.push({
-					kind: 'commit',
-					repo: repoShortName(repoFull),
-					title: message,
-					when: relativeTime(ev.created_at, now),
-					isPrivate,
-					occurredAt: ev.created_at,
-				});
-			} else if (ev.type === 'PullRequestEvent') {
-				const action = ev.payload?.action;
-				if (action !== 'opened' && action !== 'closed') continue;
-				const pr = ev.payload?.pull_request;
-				if (!pr) continue;
-				if (action === 'closed' && !pr.merged) continue;
-				const title = await resolvePullRequestTitle(token, repoFull, pr, isPrivate, prTitleCache);
-				items.push({
-					kind: 'pull_request',
-					repo: repoShortName(repoFull),
-					title,
-					when: relativeTime(ev.created_at, now),
-					isPrivate,
-					occurredAt: ev.created_at,
-				});
+			await appendActivityFromEvents(events, items, token, now, prTitleCache);
+
+			if (groupedActivityRowCount(items) >= ACTIVITY_DISPLAY_ROWS) {
+				break;
 			}
 		}
 
-		return maskAndGroupActivity(items);
+		return maskAndGroupActivity(items, ACTIVITY_DISPLAY_ROWS);
 	} catch (err) {
 		const msg = err instanceof Error ? err.message : String(err);
 		console.error('[profile-card] activity:', msg);
@@ -405,17 +447,29 @@ export async function fetchHourlyCommits(
 	return chart;
 }
 
+export interface FetchTimingsMs {
+	coreMs: number;
+	yearTotalsMs: number;
+	hourlyMs: number;
+	activityMs: number;
+	parallelMs: number;
+	totalMs: number;
+}
+
 export async function fetchCardData(
 	login: string,
 	token: string,
 	utcOffset: number,
 	debug?: FetchDebugReport,
 ): Promise<CardData> {
+	const totalStart = Date.now();
 	const now = new Date();
 	const since = new Date(now);
 	since.setFullYear(since.getFullYear() - 1);
 
-	const coreRes = await githubGraphql<{ user: CoreUser | null }>(token, CORE_QUERY, { login });
+	const coreStart = Date.now();
+	const coreRes = await githubGraphql<{ user: CoreUser | null }>(token, CORE_QUERY, { login }, 6000);
+	const coreMs = Date.now() - coreStart;
 	logGraphqlErrors('core', coreRes.errors);
 	if (coreRes.errors?.length) {
 		debug?.errors.core?.push(...coreRes.errors.map((e) => e.message));
@@ -440,28 +494,56 @@ export async function fetchCardData(
 		createdAt,
 		user.contributionsCollection?.contributionYears ?? [],
 	);
-	const { total: totalAll } = await sumAllContributionYears(login, years, token, debug);
 
 	const languages = buildLanguages(user.contributionsCollection?.commitContributionsByRepository ?? []);
 
 	const userId = user.id;
-	let hourly = new Array(24).fill(0) as number[];
-	if (userId) {
-		hourly = await fetchHourlyCommits(
-			login,
-			userId,
-			token,
-			utcOffset,
-			since.toISOString(),
-			now.toISOString(),
-			debug,
-		);
-	} else {
-		console.error('[profile-card] hourly: missing user id from core query');
-		debug?.errors.hourly?.push('missing user id from core query');
-	}
+	const parallelStart = Date.now();
+	const yearPromise = (async () => {
+		const t0 = Date.now();
+		const r = await sumAllContributionYears(login, years, token, debug);
+		return { ...r, ms: Date.now() - t0 };
+	})();
+	const hourlyPromise = userId
+		? (async () => {
+				const t0 = Date.now();
+				const h = await fetchHourlyCommits(
+					login,
+					userId,
+					token,
+					utcOffset,
+					since.toISOString(),
+					now.toISOString(),
+					debug,
+				);
+				return { hourly: h, ms: Date.now() - t0 };
+			})()
+		: Promise.resolve({ hourly: new Array(24).fill(0) as number[], ms: 0 });
+	const activityPromise = (async () => {
+		const t0 = Date.now();
+		const items = await fetchRecentActivity(login, token, now, debug);
+		return { items, ms: Date.now() - t0 };
+	})();
 
-	const recentActivity = await fetchRecentActivity(login, token, now, debug);
+	const [yearPack, hourlyPack, activityPack] = await Promise.all([
+		yearPromise,
+		hourlyPromise,
+		activityPromise,
+	]);
+	const parallelMs = Date.now() - parallelStart;
+	const totalAll = yearPack.total;
+	const hourly = hourlyPack.hourly;
+	const recentActivity = activityPack.items;
+
+	const timings: FetchTimingsMs = {
+		coreMs,
+		yearTotalsMs: yearPack.ms,
+		hourlyMs: hourlyPack.ms,
+		activityMs: activityPack.ms,
+		parallelMs,
+		totalMs: Date.now() - totalStart,
+	};
+	console.error('[profile-card] fetch timings (ms)', JSON.stringify(timings));
 
 	const joinedYear = new Date(createdAt).getFullYear();
 

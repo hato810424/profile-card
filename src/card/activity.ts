@@ -6,6 +6,8 @@ import {
 } from './private.ts';
 import type { ActivityItem } from './types.ts';
 
+export const ACTIVITY_DISPLAY_ROWS = 5;
+
 function sameActivityGroup(a: ActivityItem, b: ActivityItem): boolean {
 	return (
 		a.kind === b.kind &&
@@ -22,15 +24,12 @@ export function sortActivityNewestFirst(items: ActivityItem[]): ActivityItem[] {
 
 /**
  * Merge consecutive rows of the same kind, repo, and privacy (newest first).
- * Commits and pull requests are never merged with each other. At most `maxRows` rows.
+ * Commits and pull requests are never merged with each other.
  */
-export function groupConsecutiveActivity(
-	items: ActivityItem[],
-	maxRows = 5,
-): ActivityItem[] {
+export function groupConsecutiveActivity(items: ActivityItem[]): ActivityItem[] {
 	const out: ActivityItem[] = [];
 	let i = 0;
-	while (i < items.length && out.length < maxRows) {
+	while (i < items.length) {
 		const cur = items[i];
 		let j = i + 1;
 		while (j < items.length && sameActivityGroup(cur, items[j])) {
@@ -49,6 +48,11 @@ export function groupConsecutiveActivity(
 
 /** @deprecated Use {@link groupConsecutiveActivity}; name kept for older imports/tests. */
 export const groupConsecutiveCommits = groupConsecutiveActivity;
+
+/** Row count after sorting and grouping (before masking / display cap). */
+export function groupedActivityRowCount(items: ActivityItem[]): number {
+	return groupConsecutiveActivity(sortActivityNewestFirst(items)).length;
+}
 
 /** Text after the repository name (middle segment of the row). */
 export function activityDetailText(item: ActivityItem): string {
@@ -72,10 +76,13 @@ export function activityDetailText(item: ActivityItem): string {
 	return item.title;
 }
 
-export function maskAndGroupActivity(items: ActivityItem[]): ActivityItem[] {
+export function maskAndGroupActivity(
+	items: ActivityItem[],
+	maxRows: number = ACTIVITY_DISPLAY_ROWS,
+): ActivityItem[] {
 	const sorted = sortActivityNewestFirst(items);
 	const grouped = groupConsecutiveActivity(sorted);
-	return grouped.map((item) => maskActivityItem(item));
+	return grouped.slice(0, maxRows).map((item) => maskActivityItem(item));
 }
 
 /** Masked repo label for display (after masking). */

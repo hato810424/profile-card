@@ -1,62 +1,21 @@
 import { Hono } from 'hono';
-import type { Context } from 'hono';
-import { renderProfileCard } from './card/render.ts';
-import { getCachedSvg, svgResponse } from './cache.ts';
-import { fetchCardData, fetchDebugReport } from './github/fetch-card-data.ts';
+import {
+	annotateEdgeResponse,
+	buildBypassCardResponse,
+	buildCardSvg,
+	isCardPath,
+	isDebugFlag,
+	parseUtcOffset,
+	WARM_BYPASS_HEADER,
+} from './card-http.ts';
+import { UNCACHEABLE_CONTROL } from './cache.ts';
+import { CachedCard } from './cached-card.ts';
+import { fetchDebugReport } from './github/fetch-card-data.ts';
 
-type AppContext = Context<{ Bindings: Cloudflare.Env }>;
+export { CachedCard };
 
 const app = new Hono<{ Bindings: Cloudflare.Env }>();
 
-function parseUtcOffset(raw: string | undefined): number {
-	if (raw == null || raw === '') return 9;
-	const n = Number(raw);
-	if (!Number.isFinite(n) || n < -14 || n > 14) return 9;
-	return Math.trunc(n);
-}
-
-function isDebugFlag(raw: string | undefined): boolean {
-	return raw === '1' || raw === 'true';
-}
-
-async function buildCard(c: AppContext) {
-	const username = c.env.USERNAME || 'hato810424';
-	const token = c.env.GITHUB_TOKEN as string | undefined;
-	if (!token) {
-		return new Response('GITHUB_TOKEN is not configured', { status: 503 });
-	}
-	const utcOffset = parseUtcOffset(c.req.query('utcOffset'));
-
-	if (isDebugFlag(c.req.query('debug'))) {
-		const report = await fetchDebugReport(username, token, utcOffset);
-		return Response.json(report, {
-			headers: { 'Cache-Control': 'no-store' },
-		});
-	}
-
-	const cacheGeneration = (c.env as Cloudflare.Env & { CACHE_GENERATION?: string }).CACHE_GENERATION ?? '2';
-	const cacheKey = `card-g${cacheGeneration}-${username}-utc${utcOffset}`;
-	const bypassCache = c.req.query('nocache') === '1';
-
-	try {
-		const generate = async () => {
-			const data = await fetchCardData(username, token, utcOffset);
-			return renderProfileCard(data);
-		};
-
-		const svg = bypassCache
-			? await generate()
-			: await getCachedSvg(cacheKey, generate, (p) => c.executionCtx.waitUntil(p));
-
-		return svgResponse(svg, { 'X-Profile-Card-Cache': bypassCache ? 'BYPASS' : 'WORKERS' });
-	} catch (err) {
-		const message = err instanceof Error ? err.message : 'Failed to render card';
-		return new Response(message, { status: 502 });
-	}
-}
-
-app.get('/', (c) => buildCard(c));
-app.get('/api/card', (c) => buildCard(c));
 app.get('/api/debug', async (c) => {
 	const username = c.env.USERNAME || 'hato810424';
 	const token = c.env.GITHUB_TOKEN as string | undefined;
@@ -65,7 +24,90 @@ app.get('/api/debug', async (c) => {
 	}
 	const utcOffset = parseUtcOffset(c.req.query('utcOffset'));
 	const report = await fetchDebugReport(username, token, utcOffset);
-	return c.json(report, 200, { 'Cache-Control': 'no-store' });
+	return c.json(report, 200, { 'Cache-Control': UNCACHEABLE_CONTROL });
 });
 
-export default app;
+async function fetchLiveBypass(
+	request: Request,
+	env: Cloudflare.Env,
+): Promise<Response> {
+	const username = env.USERNAME || 'hato810424';
+	const token = env.GITHUB_TOKEN as string | undefined;
+	if (!token) {
+		return new Response('GITHUB_TOKEN is not configured', { status: 503 });
+	}
+	const url = new URL(request.url);
+	const utcOffset = parseUtcOffset(url.searchParams.get('utcOffset') ?? undefined);
+	const svg = await buildCardSvg(username, token, utcOffset);
+	return buildBypassCardResponse(svg);
+}
+
+type CtxExports = ExecutionContext & {
+	exports?: {
+		CachedCard: {
+			fetch: (req: Request) => Promise<Response>;
+			invalidateCache: () => Promise<void>;
+		};
+	};
+};
+
+export default {
+	async fetch(request: Request, env: Cloudflare.Env, ctx: CtxExports): Promise<Response> {
+		const url = new URL(request.url);
+
+		if (
+			url.pathname === '/api/debug' ||
+			(isCardPath(url.pathname) && isDebugFlag(url.searchParams.get('debug')))
+		) {
+			const username = env.USERNAME || 'hato810424';
+			const token = env.GITHUB_TOKEN as string | undefined;
+			if (!token) {
+				return new Response('GITHUB_TOKEN is not configured', { status: 503 });
+			}
+			const utcOffset = parseUtcOffset(url.searchParams.get('utcOffset') ?? undefined);
+			const report = await fetchDebugReport(username, token, utcOffset);
+			return Response.json(report, {
+				headers: {
+					'Cache-Control': UNCACHEABLE_CONTROL,
+				},
+			});
+		}
+
+		if (isCardPath(url.pathname)) {
+			if (url.searchParams.get('nocache') === '1') {
+				return fetchLiveBypass(request, env);
+			}
+			const cached = ctx.exports?.CachedCard;
+			if (!cached) {
+				return fetchLiveBypass(request, env);
+			}
+			try {
+				const res = await cached.fetch(request);
+				return annotateEdgeResponse(res);
+			} catch (err) {
+				const message = err instanceof Error ? err.message : 'Failed to render card';
+				return new Response(message, { status: 502 });
+			}
+		}
+
+		return app.fetch(request, env, ctx);
+	},
+
+	async scheduled(_controller: ScheduledController, _env: Cloudflare.Env, ctx: CtxExports) {
+		const cached = ctx.exports?.CachedCard;
+		if (!cached) {
+			console.error('[profile-card] scheduled: CachedCard export unavailable');
+			return;
+		}
+		ctx.waitUntil(
+			(async () => {
+				await cached.invalidateCache();
+				const warm = new Request('https://profile-card.hato810424.workers.dev/', {
+					method: 'GET',
+					headers: { [WARM_BYPASS_HEADER]: '1' },
+				});
+				await cached.fetch(warm);
+			})(),
+		);
+	},
+};
