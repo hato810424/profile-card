@@ -5,7 +5,7 @@ import {
 	maskAndGroupActivity,
 	sortActivityNewestFirst,
 } from '../src/card/activity.ts';
-import { PRIVATE_COMMIT_LABEL, PRIVATE_REPO_LABEL } from '../src/card/private.ts';
+import { PRIVATE_COMMIT_LABEL, PRIVATE_PR_LABEL, PRIVATE_REPO_LABEL } from '../src/card/private.ts';
 import type { ActivityItem } from '../src/card/types.ts';
 import { renderProfileCard } from '../src/card/render.ts';
 
@@ -140,7 +140,7 @@ describe('groupConsecutiveCommits', () => {
 		expect(activityDetailText(masked)).toBe(PRIVATE_COMMIT_LABEL);
 	});
 
-	it('merges consecutive pull requests for the same public repo', () => {
+	it('does not merge consecutive pull requests for the same public repo (regression)', () => {
 		const items = [
 			pr('profile-card', 'Latest PR', '2025-11-28T12:00:00Z'),
 			pr('profile-card', 'Middle PR', '2025-11-27T12:00:00Z'),
@@ -148,11 +148,12 @@ describe('groupConsecutiveCommits', () => {
 			commit('other', 'c', '2025-11-25T12:00:00Z'),
 		];
 		const grouped = groupConsecutiveCommits(items);
-		expect(grouped).toHaveLength(2);
+		expect(grouped).toHaveLength(4);
 		expect(grouped[0].kind).toBe('pull_request');
-		expect(grouped[0].pullRequestCount).toBe(3);
 		expect(grouped[0].title).toBe('Latest PR');
-		expect(activityDetailText(grouped[0])).toBe('3 pull requests · Latest PR');
+		expect(grouped[1].title).toBe('Middle PR');
+		expect(grouped[2].title).toBe('Oldest PR');
+		expect(activityDetailText(grouped[0])).toBe('Latest PR');
 	});
 
 	it('does not merge PRs separated by a commit', () => {
@@ -163,18 +164,21 @@ describe('groupConsecutiveCommits', () => {
 		];
 		const grouped = groupConsecutiveCommits(items);
 		expect(grouped).toHaveLength(3);
-		expect(grouped.every((r) => (r.pullRequestCount ?? r.commitCount) === 1)).toBe(true);
+		expect(grouped.every((r) =>
+			r.kind === 'pull_request'
+				? (r.pullRequestCount ?? 1) === 1
+				: (r.commitCount ?? 1) === 1,
+		)).toBe(true);
 	});
 
-	it('groups private PRs without leaking titles', () => {
+	it('keeps private PRs on separate rows without leaking titles', () => {
 		const items = [
 			pr('secret', 'leaked-A', '3', true),
 			pr('secret', 'leaked-B', '2', true),
 		];
 		const masked = maskAndGroupActivity(items);
-		expect(masked).toHaveLength(1);
-		expect(masked[0].pullRequestCount).toBe(2);
-		expect(activityDetailText(masked[0])).toBe('2 pull requests');
-		expect(masked[0].title).not.toContain('leaked');
+		expect(masked).toHaveLength(2);
+		expect(masked.every((r) => activityDetailText(r) === PRIVATE_PR_LABEL)).toBe(true);
+		expect(masked.every((r) => !r.title.includes('leaked'))).toBe(true);
 	});
 });

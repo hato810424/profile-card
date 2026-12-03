@@ -6,9 +6,10 @@ import {
 } from './private.ts';
 import type { ActivityItem } from './types.ts';
 
-function sameActivityGroup(a: ActivityItem, b: ActivityItem): boolean {
+function sameCommitGroup(a: ActivityItem, b: ActivityItem): boolean {
 	return (
-		a.kind === b.kind &&
+		a.kind === 'commit' &&
+		b.kind === 'commit' &&
 		a.repo === b.repo &&
 		a.isPrivate === b.isPrivate
 	);
@@ -21,8 +22,8 @@ export function sortActivityNewestFirst(items: ActivityItem[]): ActivityItem[] {
 }
 
 /**
- * Merge consecutive rows of the same kind, repo, and privacy (newest first).
- * Commits and pull requests are never merged with each other. At most `maxRows` rows.
+ * Merge consecutive commit (push) rows for the same repo and privacy (newest first).
+ * Pull requests always stay one row each. At most `maxRows` rows.
  */
 export function groupConsecutiveActivity(
 	items: ActivityItem[],
@@ -32,16 +33,17 @@ export function groupConsecutiveActivity(
 	let i = 0;
 	while (i < items.length && out.length < maxRows) {
 		const cur = items[i];
+		if (cur.kind === 'pull_request') {
+			out.push({ ...cur });
+			i += 1;
+			continue;
+		}
 		let j = i + 1;
-		while (j < items.length && sameActivityGroup(cur, items[j])) {
+		while (j < items.length && sameCommitGroup(cur, items[j])) {
 			j += 1;
 		}
 		const count = j - i;
-		if (cur.kind === 'pull_request') {
-			out.push({ ...cur, pullRequestCount: count });
-		} else {
-			out.push({ ...cur, commitCount: count });
-		}
+		out.push({ ...cur, commitCount: count });
 		i = j;
 	}
 	return out;
